@@ -18,7 +18,7 @@ Memória estruturada do caso. Atualize a cada mudança clínica relevante, incre
   ],
   "exames": [ {"id": "E1", "tipo": "exoma", "momento": "há 2 anos", "resultado": "negativo", "limitacoes": "não avalia expansões"} ],
   "hipoteses": [
-    {"doenca": "", "gene": "", "faixa": "alta|intermediaria|exploratoria",
+    {"doenca": "", "gene": "", "faixa": "alta|intermediaria|exploratoria", "a_favor": ["F1", "F2"], "contra": ["F4"], "tratavel": true,
      "niveis": {"fenotipo": "", "validade": "", "mecanismo": "", "variante": "", "confirmacao": ""},
      "teste_discriminativo": "", "fontes": []}
   ],

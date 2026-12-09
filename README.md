@@ -40,9 +40,15 @@ Atualizar as skills já instaladas:
 npx skills update
 ```
 
+### Download direto e compartilhamento
+
+Os pacotes `.skill` de cada skill ficam na pasta [`dist/`](dist) e na página de [Releases](../../releases). Para indicar a alguém, basta o link do repositório e o comando de instalação, ou o pedido em linguagem natural ao agente:
+
+> "Instale a skill *nome-da-skill* do repositório ffreua/skills usando npx skills, globalmente e para todos os agentes."
+
 ### Claude.ai (web e app)
 
-O `npx skills` instala em agentes de linha de comando e IDEs. Para usar no Claude.ai, baixe o arquivo `.skill` da página de [Releases](../../releases) e envie em **Configurações → Capacidades → Skills**.
+O `npx skills` instala em agentes de linha de comando e IDEs. Para usar no Claude.ai, baixe o arquivo `.skill` (em [`dist/`](dist) ou em [Releases](../../releases)) e envie em **Configurações → Capacidades → Skills**.
 
 ## analise-de-artigos-cientificos
 
@@ -96,7 +102,9 @@ A partir de um caso neurogenético desidentificado, a skill conduz uma trilha in
 - **reanalisa laudos**: diz o que o método usado detecta e o que não detecta, extrai variantes, classe e zigosidade e aponta **o que foi reclassificado no ClinVar desde a data do exame**;
 - **calcula a próxima pergunta** a partir das frequências anotadas no HPO, dizendo a força de cada sugestão (documentada, parcial, fraca);
 - separa **cinco níveis de evidência** (fenótipo, validade, mecanismo, variante, confirmação) e pondera exames negativos pelo que eles detectam;
-- exporta painel do caso, tabelas HPO e **Phenopacket v2** (rascunho com checagem estrutural).
+- traz **módulos por síndrome** (ataxias, paraparesias, epilepsias, distúrbios do movimento, neuromusculares, leucoencefalopatias e metabólicas) com os eixos que mais discriminam, os mimetizadores adquiridos, **o que o exame comum não detecta** e um roteiro obrigatório de **causas tratáveis** em todo caso;
+- gera um **painel interativo do caso** (HTML, sem internet e sem identificadores) com simulação "e se": desmarque um achado e veja quais hipóteses perdem sustentação;
+- exporta tabelas HPO e **Phenopacket v2** (rascunho com checagem estrutural).
 
 O motor `scripts/neurogen.py` (Python, sem dependências) faz a checagem de privacidade, a verificação e busca de HPO, o ranqueamento, a consulta de genes e variantes, a leitura de laudos, a pergunta calculada, a validação e o painel do caso, e registra a **proveniência** de cada consulta. Onde não há internet, ele declara a fonte indisponível em vez de simular.
 
@@ -114,7 +122,7 @@ Uso: "vamos investigar um caso de ataxia", "codifique esses achados em HPO", "RF
 skills/
 ├── hpo-neurogenetica/
 │   ├── SKILL.md
-│   ├── references/
+│   ├── references/        (etapas, fontes, neuro/ por síndrome)
 │   └── scripts/neurogen.py
 ├── revisao-sistematica-interativa/
 └── analise-de-artigos-cientificos/
@@ -124,7 +132,7 @@ skills/
     └── scripts/
 ```
 
-Para adicionar uma skill nova, crie uma pasta em `skills/<nome-da-skill>/` com um `SKILL.md`.
+Para adicionar uma skill nova, crie uma pasta em `skills/<nome-da-skill>/` com um `SKILL.md`. Os pacotes prontos para download ficam em `dist/`.
 
 ## Licença
 

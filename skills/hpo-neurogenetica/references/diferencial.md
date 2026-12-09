@@ -49,6 +49,6 @@ Em **visão avançada**, acrescente: o que rebaixaria cada hipótese prioritári
 
 ## Ponderação clínica
 
-Considere fenocópias, etiologias adquiridas, **causas tratáveis** e diagnóstico duplo quando plausíveis. Sinalize gravidade ou janela diagnóstica apenas com base no caso e em evidência verificável. É VEDADO percentual ou escore próprio.
+Considere fenocópias, etiologias adquiridas (seção de mimetizadores do módulo neurológico), **causas tratáveis** (`neuro/trataveis.md` — obrigatório) e diagnóstico duplo quando plausíveis. Sinalize gravidade ou janela diagnóstica apenas com base no caso e em evidência verificável. É VEDADO percentual ou escore próprio.
 
 Depois do diferencial, ofereça: voltar à ENTREVISTA com a pergunta de maior valor para a hipótese selecionada, abrir GENES para um gene, ou ir ao PLANO.

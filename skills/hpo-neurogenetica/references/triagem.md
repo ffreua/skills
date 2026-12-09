@@ -21,4 +21,4 @@ Extraia, separando **relato**, **documento** e **interpretação**:
 - exposições, tratamentos e resposta;
 - exames complementares e achados moleculares já disponíveis (plataforma, data relativa, resultado).
 
-Preserve qualificadores temporais, fonte de cada dado e discordâncias entre fontes. Termine com uma **síntese sindrômica provisória**, independente de etiologia (ex.: "ataxia cerebelar progressiva de início no adulto, com neuropatia sensitiva e tosse crônica").
+Preserve qualificadores temporais, fonte de cada dado e discordâncias entre fontes. Termine com uma **síntese sindrômica provisória** e indique qual módulo de `references/neuro/` ela aciona (e leia-o). Exemplo de síntese:, independente de etiologia — "ataxia cerebelar progressiva de início no adulto, com neuropatia sensitiva e tosse crônica" → `neuro/ataxias.md` + `neuro/trataveis.md`.

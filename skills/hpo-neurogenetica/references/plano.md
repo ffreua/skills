@@ -20,6 +20,9 @@ SNV/indel · CNV · variantes estruturais e rearranjos complexos · **expansões
 
 ## Exame negativo
 
+Use a tabela **"o exame comum não detecta"** do módulo neurológico do caso: se o mecanismo da hipótese está lá, o exame negativo **não** a rebaixa.
+
+
 Antes de rebaixar uma hipótese, confira: plataforma, cobertura, regiões incluídas, pipeline, validação e limite de detecção **para o mecanismo em questão**. Um negativo reduz a plausibilidade **apenas na medida em que o exame detectaria** a alteração. Se o laudo não informa o necessário, peça **só** a informação técnica que mudaria a conduta.
 
 ## Novo laudo — comando `laudo`

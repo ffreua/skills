@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""neurogen — motor da skill hpo-neurogenetica (fases 1 e 2). Só biblioteca padrão.
+"""neurogen 3.0 — motor da skill hpo-neurogenetica. Só biblioteca padrão.
 
 Comandos:
   privacidade ARQ|- [--mascarar]        varre identificadores; saída 1 se achar
@@ -9,7 +9,7 @@ Comandos:
            [--grupo doencas|genes] [--limite N] --consentimento
                                         diferencial por similaridade fenotípica
   gene SÍMBOLO [--atualizar]            GenCC (inclui ClinGen), PanelApp RU e AU, expansões
-  caso validar|painel|phenopacket CASO.json [--saida ARQ] [--versao-hpo V]
+  caso validar|painel|phenopacket CASO.json [--saida ARQ] [--html ARQ] [--versao-hpo V]
   variante HGVS [HGVS…] --consentimento  valida HGVS e MANE, gnomAD v4, ClinVar (classe, estrelas, data)
   laudo ARQ|- [--data-exame AAAA-MM] [--consentimento]
                                         método e o que ele não detecta; variantes; reclassificação desde o exame
@@ -36,7 +36,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-UA = "neurogen/2.0 (skill hpo-neurogenetica; +https://github.com/ffreua/skills)"
+UA = "neurogen/3.0 (skill hpo-neurogenetica; +https://github.com/ffreua/skills)"
 JAX = "https://ontology.jax.org/api/hp"
 MONARCH = "https://api-v3.monarchinitiative.org/v3/api"
 PCF = "https://pubcasefinder.dbcls.jp/api/get_ranked_list"
@@ -452,6 +452,100 @@ def cmd_gene(a, ctx):
     return 0 if ok else 3
 
 
+PAINEL_HTML = r"""<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caso __ID__ · HPO Neurogenética</title>
+<style>
+:root{--bg:#FAF8F3;--card:#fff;--ink:#1F2421;--mute:#5E6661;--line:#E4DFD4;--ok:#35B4A2;--ok2:#E3F4F1;--warn:#D97757;--warn2:#FBEDE7;--pend:#B8A27A}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:24px 28px 12px;border-bottom:1px solid var(--line)}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mute);font-size:13px}.aviso{margin-top:10px;background:var(--warn2);border-left:4px solid var(--warn);padding:8px 12px;font-size:13px;border-radius:4px}
+main{display:grid;grid-template-columns:minmax(280px,1fr) minmax(320px,1.4fr);gap:18px;padding:18px 28px 40px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grupo{margin-bottom:14px}.grupo h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 6px}
+.chip{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;margin:0 0 6px;cursor:pointer;font:inherit;color:inherit}
+.chip:hover{border-color:var(--ok)}.chip[aria-pressed=true]{background:var(--warn2);border-color:var(--warn);text-decoration:line-through}
+.cod{font:12px ui-monospace,Menlo,monospace;color:var(--mute)}.st{font-size:12px;min-width:16px}.ver{color:var(--ok)}.pen{color:var(--pend)}.obs{color:var(--warn)}
+.hip{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;transition:background .2s}
+.hip.afetada{background:var(--warn2);border-color:var(--warn)}.hip h3{margin:0 0 4px;font-size:15px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;margin-right:4px;border:1px solid var(--line)}
+.alta{background:var(--ok2);border-color:var(--ok)}.intermediaria{background:#F3EFE6}.exploratoria{background:#fff}.trat{background:#FFF4D6;border-color:#E0B84C}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}td:first-child{color:var(--mute);width:38%}
+.perda{color:var(--warn);font-size:13px;margin-top:6px}.barra{height:6px;background:var(--line);border-radius:3px;margin:6px 0 2px;overflow:hidden}.barra i{display:block;height:100%;background:var(--ok)}
+.full{grid-column:1/-1}ol{margin:0;padding-left:20px}footer{padding:0 28px 30px;color:var(--mute);font-size:12px}
+button.reset{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer}
+@media print{.chip{break-inside:avoid}button.reset{display:none}}
+</style></head><body>
+<header><h1 id="titulo"></h1><div class="sub" id="sub"></div>
+<div class="aviso">Painel de apoio ao raciocínio, sob revisão médica. Caso desidentificado. Correspondência fenotípica não é diagnóstico; hipóteses não são laudo.</div></header>
+<main>
+<section><h2>Fenótipo <span class="sub">· clique num achado para simular "e se estivesse ausente?"</span></h2><div id="fen"></div>
+<button class="reset" id="reset">Desfazer simulação</button></section>
+<section><h2>Hipóteses</h2><div id="hip"></div></section>
+<section class="full"><h2>Plano</h2><ol id="plano"></ol></section>
+<section class="full" id="pendsec"><h2>Pendências</h2><ul id="pend"></ul></section>
+</main>
+<footer id="rod"></footer>
+<script id="dados" type="application/json">__DADOS__</script>
+<script>
+const D=JSON.parse(document.getElementById('dados').textContent);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const sim=new Set();
+document.getElementById('titulo').textContent='Caso '+D.id+' · revisão r'+(D.revisao??'?');
+document.getElementById('sub').textContent=(D.sintese||'')+' · etapa '+(D.etapa||'?')+' · motores externos: '+(D.consentimento?'consentidos':'sem consentimento');
+const nomes={presente:'Presentes',ausente_avaliado:'Ausências avaliadas',incerto:'Incertos',nao_avaliado:'Não avaliados'};
+const marca={verificado:['✔','ver'],pendente:['◌','pen'],obsoleto:['⊘','obs']};
+const fen=document.getElementById('fen');
+for(const [est,tit] of Object.entries(nomes)){const g=D.achados.filter(a=>a.estado===est);if(!g.length)continue;
+ const box=el('div','grupo');box.appendChild(el('h3',null,tit));
+ for(const a of g){const b=el('button','chip');b.setAttribute('aria-pressed','false');b.dataset.id=a.id;
+  const m=marca[(a.hpo||{}).status]||['◌','pen'];b.appendChild(el('span','st '+m[1],m[0]));
+  const t=el('span');t.appendChild(el('strong',null,a.id+' '));t.appendChild(document.createTextNode(a.relato||''));
+  if(a.hpo&&a.hpo.id){t.appendChild(el('br'));t.appendChild(el('span','cod',a.hpo.id+' '+(a.hpo.rotulo||'')))}
+  b.appendChild(t);
+  if(est==='presente'){b.onclick=()=>{sim.has(a.id)?sim.delete(a.id):sim.add(a.id);b.setAttribute('aria-pressed',sim.has(a.id));render()}}else{b.disabled=true;b.style.cursor='default'}
+  box.appendChild(b)}
+ fen.appendChild(box)}
+if(D.familia.length){const box=el('div','grupo');box.appendChild(el('h3',null,'Familiares'));for(const f of D.familia)box.appendChild(el('div','sub',f));fen.appendChild(box)}
+document.getElementById('reset').onclick=()=>{sim.clear();document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));render()};
+const rotulo=id=>{const a=D.achados.find(x=>x.id===id);return a?id+' ('+((a.hpo&&a.hpo.rotulo)||a.relato)+')':id};
+function render(){const box=document.getElementById('hip');box.innerHTML='';
+ if(!D.hipoteses.length){box.appendChild(el('p','sub','Nenhuma hipótese registrada.'));return}
+ for(const h of D.hipoteses){const c=el('div','hip');const fav=h.a_favor||[];const perdidos=fav.filter(f=>sim.has(f));
+  if(perdidos.length)c.classList.add('afetada');
+  const t=el('h3',null,(h.doenca||'?')+(h.gene?' · '+h.gene:''));c.appendChild(t);
+  c.appendChild(el('span','tag '+(h.faixa||''),h.faixa||'sem faixa'));if(h.tratavel)c.appendChild(el('span','tag trat','tratável'));
+  if(fav.length){const r=(fav.length-perdidos.length)/fav.length;const bar=el('div','barra');const i=el('i');i.style.width=(r*100)+'%';bar.appendChild(i);c.appendChild(bar);
+   c.appendChild(el('div','sub','Achados a favor mantidos: '+(fav.length-perdidos.length)+' de '+fav.length))}
+  if(perdidos.length)c.appendChild(el('div','perda','Na simulação, perde: '+perdidos.map(rotulo).join('; ')));
+  const tb=el('table');const n=h.niveis||{};
+  for(const [k,lab] of [['fenotipo','1. Fenótipo'],['validade','2. Validade gene–doença'],['mecanismo','3. Mecanismo'],['variante','4. Variante'],['confirmacao','5. Confirmação']]){const tr=el('tr');tr.appendChild(el('td',null,lab));tr.appendChild(el('td',null,n[k]||'—'));tb.appendChild(tr)}
+  if(h.contra&&h.contra.length){const tr=el('tr');tr.appendChild(el('td',null,'Contra'));tr.appendChild(el('td',null,h.contra.map(rotulo).join('; ')));tb.appendChild(tr)}
+  if(h.teste_discriminativo){const tr=el('tr');tr.appendChild(el('td',null,'Teste discriminativo'));tr.appendChild(el('td',null,h.teste_discriminativo));tb.appendChild(tr)}
+  c.appendChild(tb);box.appendChild(c)}}
+render();
+const pl=document.getElementById('plano');for(const p of D.plano)pl.appendChild(el('li',null,(p.metodo||'')+' — '+(p.pergunta||'')));if(!D.plano.length)pl.appendChild(el('li','sub','sem plano registrado'));
+const pe=document.getElementById('pend');for(const p of D.pendencias)pe.appendChild(el('li',null,p));if(!D.pendencias.length)document.getElementById('pendsec').style.display='none';
+document.getElementById('rod').textContent='Gerado por neurogen (hpo-neurogenetica) em '+D.gerado+' · '+D.proveniencia+' consulta(s) registradas na proveniência. A simulação só mostra dependências registradas no caso; não recalcula motores.';
+</script></body></html>"""
+
+
+def painel_html(c, avisos, n_prov):
+    achados = c.get("achados", [])
+    dados = {
+        "id": c.get("id", "?"), "revisao": c.get("revisao"), "etapa": c.get("etapa"), "sintese": c.get("sintese_sindromica", ""),
+        "consentimento": bool((c.get("consentimento_externo") or {}).get("concedido")),
+        "achados": [{"id": f.get("id"), "relato": f.get("relato", ""), "estado": f.get("estado"), "hpo": f.get("hpo") or {}}
+                    for f in achados if f.get("pessoa", "probando") == "probando"],
+        "familia": [f"{f.get('pessoa')}: {f.get('relato', '')} ({f.get('estado')})" for f in achados if f.get("pessoa", "probando") != "probando"],
+        "hipoteses": c.get("hipoteses", []), "plano": c.get("plano", []), "pendencias": avisos,
+        "gerado": hoje(), "proveniencia": n_prov,
+    }
+    js = json.dumps(dados, ensure_ascii=False).replace("</", "<\\/")
+    return PAINEL_HTML.replace("__DADOS__", js).replace("__ID__", re.sub(r"[^\w\-]", "", str(dados["id"])))
+
+
 # ───────────────────────── caso ─────────────────────────
 
 ESTADOS = {"presente", "ausente_avaliado", "incerto", "nao_avaliado"}
@@ -548,10 +642,13 @@ def cmd_caso(a, ctx):
         if avisos:
             L += ["## Pendências", ""] + [f"- {w}" for w in avisos] + [""]
         prov = os.path.join(ctx.sessao, "proveniencia.jsonl")
-        if os.path.exists(prov):
-            n = sum(1 for _ in open(prov, encoding="utf-8"))
+        n = sum(1 for _ in open(prov, encoding="utf-8")) if os.path.exists(prov) else 0
+        if n:
             L.append(f"_Proveniência: {n} consulta(s) registradas em {prov}._")
         out = "\n".join(L)
+        if a.html:
+            open(a.html, "w", encoding="utf-8").write(painel_html(c, avisos, n))
+            print(f"Painel interativo gravado em {a.html} (sem identificadores; abre em qualquer navegador, sem internet).")
     else:  # phenopacket
         feats = []
         for f in achados:
@@ -1088,6 +1185,9 @@ def cmd_autoteste(a, ctx):
     d2 = {"nome": "B", "termos": {"HP:1": {"nome": "x", "freq": 0.1, "freq_txt": "1/10", "categoria": "N"}}}
     pq = perguntas_discriminantes([d1, d2], set(), 2)
     check("Pergunta: discriminação documentada vem antes da fraca", pq[0]["id"] == "HP:1" and pq[0]["documentada"])
+    html = painel_html({"id": "caso-x</script><b>", "achados": [{"id": "F1", "relato": "<img src=x onerror=alert(1)>", "estado": "presente"}],
+                        "hipoteses": [{"doenca": "D", "a_favor": ["F1"]}]}, [], 0)
+    check("Painel HTML: dados embutidos sem quebrar o script", html.count("</script>") == 2 and "<\\/script>" in html)
     print(f"\n{'Todos os testes passaram.' if not ok else f'{ok} falha(s).'}")
     return 1 if ok else 0
 
@@ -1133,6 +1233,7 @@ def main():
     p.add_argument("arquivo")
     p.add_argument("--saida")
     p.add_argument("--versao-hpo")
+    p.add_argument("--html", help="com 'painel': grava também o painel interativo em HTML")
     p.set_defaults(fn=cmd_caso)
 
     p = sub.add_parser("variante")

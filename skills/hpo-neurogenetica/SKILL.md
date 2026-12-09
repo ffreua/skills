@@ -4,7 +4,7 @@ description: "Investigação neurogenética interativa em português brasileiro,
 license: MIT
 metadata:
   author: Fernando Freua
-  version: "2.1.0"
+  version: "3.0.0"
   language: pt-BR
 ---
 
@@ -61,6 +61,10 @@ Invioláveis em todas as etapas. Cada uma traz o motivo.
 
 Leia o arquivo **ao entrar** na etapa. Fontes, endpoints e armadilhas de cada API: `references/fontes.md`. Estrutura do registro do caso: `references/caso.md`.
 
+### Módulos neurológicos
+
+Definida a síntese sindrômica, carregue o módulo da síndrome em `references/neuro/` (índice em `references/neuro/README.md`): ataxias, paraparesias, epilepsias, movimento, neuromuscular, leuco-metabólicas. Cada um traz os eixos que mais discriminam, os mimetizadores adquiridos, **o que o exame comum não detecta** e os tratáveis. **`references/neuro/trataveis.md` é obrigatório em todo caso**: causa tratável plausível ainda não excluída DEVE constar no diferencial e no plano. Os módulos orientam; a validade de cada gene é sempre confirmada com `gene`.
+
 ### Modos
 
 - **Investigação completa** (padrão): TRIAGEM → FENÓTIPO → ENTREVISTA ⇄ DIFERENCIAL → GENES → PLANO → SÍNTESE.
@@ -93,7 +97,7 @@ Cada alteração clínica relevante incrementa a revisão e invalida **só** as 
 | `laudo ARQ --data-exame AAAA-MM [--consentimento]` | Lê o laudo (sem cabeçalho): método e **o que ele não detecta**, variantes, classe e zigosidade; com consentimento, **reclassificação no ClinVar desde o exame** |
 | `pergunta caso.json --doencas OMIM:…,OMIM:…` | Achados que mais separam as hipóteses, pelas frequências anotadas no HPO, em três níveis de força (documentada, parcial, fraca) |
 | `caso validar <caso.json>` | Checa privacidade, IDs verificados, duplicatas, estados conflitantes |
-| `caso painel <caso.json>` | Painel do caso em Markdown |
+| `caso painel <caso.json> [--html ARQ]` | Painel do caso em Markdown ou **HTML interativo** (simulação "e se": desmarque um achado e veja quais hipóteses perdem sustentação) |
 | `caso phenopacket <caso.json>` | Phenopacket v2 (rascunho, com checagem estrutural) |
 | `proveniencia` | Lista o que foi consultado, quando e com que parâmetros |
 | `autoteste` | Testa os analisadores com respostas reais gravadas, sem rede |
@@ -108,7 +112,8 @@ Cada alteração clínica relevante incrementa a revisão e invalida **só** as 
 - [ ] Saídas de motor rotuladas `⚙`, com ferramenta, métrica e termos enviados; nada apresentado como probabilidade.
 - [ ] Toda afirmação de gene/doença/herança com fonte e data; divergências como `⚠`.
 - [ ] Cinco níveis de evidência separados em cada hipótese prioritária.
-- [ ] Exames negativos ponderados pelo que detectam.
+- [ ] Exames negativos ponderados pelo que detectam (coluna "o exame comum não detecta" do módulo neurológico).
+- [ ] Causas tratáveis plausíveis não excluídas presentes no diferencial e no plano (`neuro/trataveis.md`).
 - [ ] Nenhuma VUS tratada como causal; reclassificação no ClinVar apresentada como sinal para reavaliar com o laboratório, não como nova classificação do caso.
 - [ ] Variantes descritas com transcrito versionado e validado; equivalente MANE informado quando o laudo usa outro transcrito.
 
