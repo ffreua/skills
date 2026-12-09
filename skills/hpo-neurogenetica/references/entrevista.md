@@ -16,6 +16,24 @@
    - **cobertura técnica de exames prévios** (o exame feito detectaria o mecanismo?).
 4. Diga em **uma frase** por que a pergunta importa, sem induzir a resposta.
 
+### Pergunta calculada
+
+Com duas ou mais hipóteses com identificador OMIM/ORPHA, rode:
+
+```
+python3 scripts/neurogen.py pergunta sessao/caso.json --doencas OMIM:614575,OMIM:109150
+```
+
+O motor compara as frequências anotadas no HPO e lista os achados que mais separam as hipóteses, já excluindo o que está no caso e os ancestrais dos achados presentes. Leia a força de cada sugestão:
+
+| Nível | Significado | Como usar |
+|---|---|---|
+| **documentada** | frequência conhecida em todas as hipóteses | candidata direta |
+| **parcial** | anotada em todas, sem frequência em alguma (o motor assume 50%) | use com cautela |
+| **fraca** | não anotada em alguma hipótese | "não anotado" ≠ ausente na doença; só use se o seu conhecimento clínico confirmar |
+
+O motor é um ponto de partida: a pergunta final é escolha clínica. Um discriminador clássico que não aparece na lista (por limitação das anotações) pode ser melhor — diga de onde veio.
+
 ## Formato da resposta esperada
 
 Quando couber, ofereça: **sim** · **ausência avaliada** · **não sei / não avaliado**, com campo opcional de detalhe. Para cronologia ou resultados não binários, ofereça opções próprias (faixas de idade, padrões de evolução). Use botões se o ambiente tiver.

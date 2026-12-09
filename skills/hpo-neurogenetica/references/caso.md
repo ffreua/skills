@@ -8,7 +8,7 @@ Memória estruturada do caso. Atualize a cada mudança clínica relevante, incre
   "revisao": 3,
   "etapa": "DIFERENCIAL",
   "modo": "investigacao|fenotipagem|reanalise",
-  "consentimento_externo": {"concedido": true, "servicos": ["monarch", "pubcasefinder"], "revisao": 2},
+  "consentimento_externo": {"concedido": true, "servicos": ["monarch", "pubcasefinder"], "variantes": false, "revisao": 2},
   "sintese_sindromica": "ataxia cerebelar progressiva do adulto com neuropatia sensitiva",
   "achados": [
     {"id": "F1", "relato": "marcha alargada desde a 4ª década", "pessoa": "probando",

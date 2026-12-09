@@ -92,10 +92,13 @@ A partir de um caso neurogenético desidentificado, a skill conduz uma trilha in
 - conduz **entrevista adaptativa**, uma pergunta por vez, escolhida pelo que mais muda a prioridade ou o próximo exame;
 - roda **motores de similaridade fenotípica de verdade** (Monarch e PubCaseFinder), só com **consentimento explícito** e enviando apenas códigos HPO — e avisa quando um "casamento" é, na verdade, um achado oposto (ex.: arreflexia × hiper-reflexia);
 - mostra a **validade gene–doença** por curador (GenCC, que inclui ClinGen), os painéis do PanelApp (Reino Unido e Austrália) e as **expansões de repetição** com limiares, apontando divergências e o que isso muda no exame a pedir;
+- **confere variantes**: valida a descrição HGVS, aponta o equivalente MANE Select, mostra a frequência no gnomAD e a classificação atual do ClinVar para o mesmo alelo, com estrelas e data (com consentimento);
+- **reanalisa laudos**: diz o que o método usado detecta e o que não detecta, extrai variantes, classe e zigosidade e aponta **o que foi reclassificado no ClinVar desde a data do exame**;
+- **calcula a próxima pergunta** a partir das frequências anotadas no HPO, dizendo a força de cada sugestão (documentada, parcial, fraca);
 - separa **cinco níveis de evidência** (fenótipo, validade, mecanismo, variante, confirmação) e pondera exames negativos pelo que eles detectam;
 - exporta painel do caso, tabelas HPO e **Phenopacket v2** (rascunho com checagem estrutural).
 
-O motor `scripts/neurogen.py` (Python, sem dependências) faz a checagem de privacidade, a verificação e busca de HPO, o ranqueamento, a consulta de genes, a validação e o painel do caso, e registra a **proveniência** de cada consulta. Onde não há internet, ele declara a fonte indisponível em vez de simular.
+O motor `scripts/neurogen.py` (Python, sem dependências) faz a checagem de privacidade, a verificação e busca de HPO, o ranqueamento, a consulta de genes e variantes, a leitura de laudos, a pergunta calculada, a validação e o painel do caso, e registra a **proveniência** de cada consulta. Onde não há internet, ele declara a fonte indisponível em vez de simular.
 
 ```bash
 npx skills add ffreua/skills --skill hpo-neurogenetica -g -a '*' -y
@@ -103,7 +106,7 @@ npx skills add ffreua/skills --skill hpo-neurogenetica -g -a '*' -y
 
 Ou peça ao seu agente: *"Instale a skill hpo-neurogenetica do repositório ffreua/skills usando npx skills, globalmente e para todos os agentes."*
 
-Uso: "vamos investigar um caso de ataxia", "codifique esses achados em HPO", "RFC1 é causa estabelecida de quê?", "reanalise este exoma negativo". A skill apoia o raciocínio médico e não emite diagnóstico nem laudo.
+Uso: "vamos investigar um caso de ataxia", "codifique esses achados em HPO", "RFC1 é causa estabelecida de quê?", "essa variante foi reclassificada?", "reanalise este exoma" (sem cabeçalho). A skill apoia o raciocínio médico e não emite diagnóstico nem laudo.
 
 ## Estrutura do repositório
 

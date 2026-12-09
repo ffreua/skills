@@ -40,12 +40,20 @@ Idade, sexo, etnia ou ancestralidade (quando relevante para frequência alélica
 | Verificar ou buscar um termo HPO | um ID ou uma palavra | não exige (sem dado do caso) |
 | Consultar um gene | um símbolo | não exige |
 | Ranquear diferencial (Monarch, PubCaseFinder) | o **conjunto** de HPO presentes do caso | **exige**, explícito, uma vez por caso, registrado |
+| Consultar variante do paciente (VariantValidator, ClinVar, gnomAD) | só a descrição HGVS | **exige**, explícito e separado do anterior |
+| Anotações de uma doença (para a pergunta calculada) | um identificador OMIM/ORPHA | não exige |
 
 Texto da pergunta de consentimento (adapte):
 
 > Para ranquear o diferencial, posso enviar **apenas a lista de códigos HPO** deste caso (sem idade, sexo, texto ou genótipo) ao Monarch Initiative e ao PubCaseFinder, serviços públicos de pesquisa? A combinação de achados de uma doença rara pode, em tese, ajudar a reconhecer alguém; por isso pergunto.
 
-Se o usuário recusar, siga sem motores de ranqueamento e diga isso no diferencial. O motor `ranquear` recusa-se a rodar sem `--consentimento`; NUNCA passe essa opção sem o sim registrado.
+Para variantes (adapte):
+
+> Posso consultar **apenas a descrição da variante** (ex.: NM_…:c.…) no VariantValidator, no ClinVar e no gnomAD, sem nenhum outro dado do caso? Uma variante rara, em tese, pode ajudar a reconhecer uma família.
+
+Se o usuário recusar, siga sem a consulta correspondente e diga isso. Os comandos `ranquear`, `variante` e `laudo` (na parte de reclassificação) recusam-se a enviar sem `--consentimento`; NUNCA passe essa opção sem o sim registrado.
+
+**Laudos:** o comando `laudo` recusa-se a ler texto com identificador. Remova o cabeçalho (nome, prontuário, datas, médico, laboratório, número de amostra) ou use `privacidade --mascarar`. A data do exame entra só como ano ou ano-mês.
 
 ## Persistência
 

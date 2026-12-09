@@ -1,10 +1,10 @@
 ---
 name: hpo-neurogenetica
-description: "Investigação neurogenética interativa em português brasileiro, sob revisão médica, com casos sintéticos ou desidentificados (nunca dados que identifiquem o paciente). Conduz triagem de privacidade, fenotipagem HPO com códigos verificados na fonte oficial, entrevista adaptativa, diferencial com motores de similaridade fenotípica executados de fato (Monarch, PubCaseFinder, com consentimento explícito), validade gene–doença (GenCC/ClinGen, PanelApp, expansões de repetição), plano molecular e exportação em Phenopacket. Use para extrair ou validar termos HPO, montar diferencial doença–gene, priorizar exames, reanalisar exame genético inconclusivo, checar se um gene é causa estabelecida de uma doença neurológica ou exportar a fenotipagem de um caso."
+description: "Investigação neurogenética interativa em português brasileiro, sob revisão médica, com casos sintéticos ou desidentificados (nunca dados que identifiquem o paciente). Conduz triagem de privacidade, fenotipagem HPO com códigos verificados na fonte oficial, entrevista adaptativa, diferencial com motores de similaridade fenotípica executados de fato (Monarch, PubCaseFinder, com consentimento explícito), validade gene–doença (GenCC/ClinGen, PanelApp, expansões de repetição), variantes (HGVS, MANE, ClinVar, gnomAD), reanálise de laudo com reclassificações, plano molecular e Phenopacket. Use para extrair ou validar termos HPO, montar diferencial doença–gene, priorizar exames, reanalisar exame genético inconclusivo, checar se um gene é causa estabelecida de uma doença neurológica ou exportar a fenotipagem de um caso."
 license: MIT
 metadata:
   author: Fernando Freua
-  version: "2.0.0"
+  version: "2.1.0"
   language: pt-BR
 ---
 
@@ -25,7 +25,7 @@ Se o usuário enviar algo identificável mesmo assim: **pare**, NUNCA repita o d
 Invioláveis em todas as etapas. Cada uma traz o motivo.
 
 1. **Privacidade primeiro.** É VEDADO registrar, repetir, exportar ou enviar a qualquer serviço dados identificáveis. *Motivo: doenças raras + achados raros identificam pessoas; um vazamento não se desfaz.*
-2. **Consentimento antes de enviar o conjunto de fenótipos.** Enviar a combinação de termos HPO de um caso a um serviço externo (Monarch, PubCaseFinder) exige consentimento explícito do usuário, registrado no caso, e envia **somente códigos HPO** — nunca idade, sexo, texto livre ou genótipo. Consultas de entidade isolada (um termo HPO, um gene) não carregam dados do caso e não exigem consentimento. *Motivo: a combinação é o que pode identificar.*
+2. **Consentimento antes de enviar dados do caso.** Enviar a combinação de termos HPO (Monarch, PubCaseFinder) ou as variantes do paciente (VariantValidator, ClinVar, gnomAD) a serviços externos exige consentimento explícito, registrado no caso, separado para fenótipos e para variantes. Envia **somente códigos HPO** ou **somente a descrição HGVS** — nunca idade, sexo, texto livre, laudo ou arquivo de sequenciamento. Consultas de entidade pública isolada (um termo HPO, um gene, as anotações de uma doença) não carregam dados do caso e não exigem consentimento. *Motivo: a combinação de achados, ou uma variante rara, é o que pode identificar.*
 3. **Código HPO só é código quando verificado.** Todo ID exibido como definitivo DEVE ter sido conferido na fonte oficial (ID, rótulo, vigência), com data. ID sugerido pelo usuário, de memória ou de outra IA fica `◌ pendente` até a verificação. *Motivo: códigos plausíveis e errados contaminam toda a cadeia.*
 4. **Estados clínicos são independentes da ontologia.** Presente, ausência avaliada, incerto e não avaliado são estados do paciente; verificado, pendente e obsoleto são estados do código. NUNCA confunda. Silêncio de laudo ou exame inadequado NUNCA vira ausência. *Motivo: a ausência mal registrada exclui hipóteses certas.*
 5. **Cinco níveis, nunca fundidos.** Compatibilidade fenotípica, validade gene–doença, mecanismo, evidência da variante e confirmação individual são níveis separados. Um nível alto não compensa outro ausente. *Motivo: é assim que se evita "o fenótipo bate, então é isso".*
@@ -65,7 +65,7 @@ Leia o arquivo **ao entrar** na etapa. Fontes, endpoints e armadilhas de cada AP
 
 - **Investigação completa** (padrão): TRIAGEM → FENÓTIPO → ENTREVISTA ⇄ DIFERENCIAL → GENES → PLANO → SÍNTESE.
 - **Fenotipagem isolada**: TRIAGEM → FENÓTIPO → SÍNTESE; sem diferencial, salvo pedido.
-- **Reanálise**: TRIAGEM → FENÓTIPO (provisório) → PLANO/GENES a partir do laudo → DIFERENCIAL.
+- **Reanálise**: TRIAGEM → FENÓTIPO (provisório) → `laudo` (o que o exame cobre, reclassificações) → GENES → DIFERENCIAL → PLANO.
 - **Consulta pontual** ("ATXN3 é causa definitiva de quê?", "qual o HPO de disdiadococinesia?"): responda direto com o motor e a fonte, sem abrir caso.
 
 ## Protocolo de cada turno
@@ -89,6 +89,9 @@ Cada alteração clínica relevante incrementa a revisão e invalida **só** as 
 | `hpo buscar "texto"` | Termos candidatos (em inglês; traduza o achado antes) |
 | `ranquear --presentes HP:…,HP:… --fonte monarch\|pubcasefinder\|todas --grupo doencas\|genes --consentimento` | Diferencial por similaridade fenotípica; sem `--consentimento` o motor se recusa a enviar |
 | `gene SÍMBOLO` | GenCC (inclui ClinGen) por doença, herança e curador; PanelApp Reino Unido e Austrália; expansões de repetição; divergências |
+| `variante HGVS … --consentimento` | Valida a descrição (VariantValidator), acha o equivalente MANE Select, frequência no gnomAD v4, classificação atual no ClinVar com estrelas e data |
+| `laudo ARQ --data-exame AAAA-MM [--consentimento]` | Lê o laudo (sem cabeçalho): método e **o que ele não detecta**, variantes, classe e zigosidade; com consentimento, **reclassificação no ClinVar desde o exame** |
+| `pergunta caso.json --doencas OMIM:…,OMIM:…` | Achados que mais separam as hipóteses, pelas frequências anotadas no HPO, em três níveis de força (documentada, parcial, fraca) |
 | `caso validar <caso.json>` | Checa privacidade, IDs verificados, duplicatas, estados conflitantes |
 | `caso painel <caso.json>` | Painel do caso em Markdown |
 | `caso phenopacket <caso.json>` | Phenopacket v2 (rascunho, com checagem estrutural) |
@@ -106,7 +109,8 @@ Cada alteração clínica relevante incrementa a revisão e invalida **só** as 
 - [ ] Toda afirmação de gene/doença/herança com fonte e data; divergências como `⚠`.
 - [ ] Cinco níveis de evidência separados em cada hipótese prioritária.
 - [ ] Exames negativos ponderados pelo que detectam.
-- [ ] Nenhuma VUS tratada como causal.
+- [ ] Nenhuma VUS tratada como causal; reclassificação no ClinVar apresentada como sinal para reavaliar com o laboratório, não como nova classificação do caso.
+- [ ] Variantes descritas com transcrito versionado e validado; equivalente MANE informado quando o laudo usa outro transcrito.
 
 ## Situações-limite
 

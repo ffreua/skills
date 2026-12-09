@@ -13,10 +13,16 @@ Endpoints usados por `neurogen.py`. Todos públicos e sem chave. Respostas verif
 | PanelApp RU | `https://panelapp.genomicsengland.co.uk/api/v1/genes/{SÍMBOLO}/` e `/api/v1/strs/` | painéis, nível, herança, tags, expansões | nível 3 = verde, 2 = âmbar, 1 = vermelho; o filtro por gene em `/strs/` não funciona, o motor percorre a lista |
 | PanelApp AU | `https://panelapp-aus.org/api/v1/genes/{SÍMBOLO}/` | segunda curadoria de painéis | |
 
+| VariantValidator | `https://rest.variantvalidator.org/VariantValidator/variantvalidator/GRCh38/{HGVS}/mane_select` | validar HGVS, coordenadas GRCh38, MANE | descrição com nucleotídeo de referência errado volta com `flag: warning`; o motor descarta as mensagens de sintaxe do LOVD e mostra o erro real |
+| ClinVar (E-utilities) | `esearch` por `{chr}[chr] AND {pos}[chrpos38]` + `esummary` | classificação atual, estrelas, data de avaliação | a busca por posição traz **outros alelos** da mesma posição: o motor fica só com o alelo certo pelo SPDI canônico; a busca por texto HGVS não funciona |
+| gnomAD | `POST https://gnomad.broadinstitute.org/api` (GraphQL, `gnomad_r4`) | frequência em exomas e genomas, homozigotos, FAF95 | "Variant not found" = ausente na base, não erro; ausência não prova patogenicidade |
+| HPO anotações (JAX) | `https://ontology.jax.org/api/network/annotation/{OMIM:…}` | achados de cada doença com frequência (n/m, %, termos de frequência) | anotações incompletas: "não anotado" ≠ ausente |
+| HPO ancestrais (JAX) | `https://ontology.jax.org/api/hp/terms/{HP:…}/ancestors` | não perguntar o que já está implícito no caso | |
+
 ## Fora do motor (consulta manual ou do agente)
 
 - **GeneReviews** (NCBI Bookshelf): espectro clínico, manejo, diagnóstico.
-- **ClinVar**, **gnomAD**, **VariantValidator**, **Ensembl VEP**: variantes (previstos para a fase 2 do motor).
+- **Ensembl VEP**, preditores in silico, SpliceAI: consequência detalhada (fora do motor; preditor isolado nunca confirma causalidade).
 - **OMIM**: exige chave e proíbe raspagem; só com acesso próprio do usuário.
 - **Orphanet**: nomenclatura e prevalência.
 
