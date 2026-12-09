@@ -1,0 +1,4 @@
+interface:
+  display_name: "Revisão Sistemática Interativa"
+  short_description: "Leitura ancorada de revisões sistemáticas: a IA localiza, você julga, o paciente entende"
+  default_prompt: "Use $revisao-sistematica-interativa para analisar a revisão sistemática anexada."
