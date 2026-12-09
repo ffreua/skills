@@ -16,7 +16,8 @@ Comandos:
   pergunta CASO.json --doencas OMIM:…,OMIM:… [--limite N]
                                         achados que mais separam as hipóteses (anotações HPO com frequência)
   proveniencia                          lista consultas registradas na sessão
-  autoteste                             testa os analisadores com respostas reais gravadas
+  autoteste                             testa os analisadores com respostas reais gravadas (sem rede)
+  teste-ao-vivo [--saida ARQ]           chama todas as APIs com dados sintéticos e confere as respostas
 
 Opções globais: --sessao PASTA (padrão: sessao) · --cache PASTA (padrão: ~/.cache/neurogen)
                 --timeout S (padrão 25) · --offline (só cache)
@@ -1100,6 +1101,94 @@ def cmd_pergunta(a, ctx):
     return 0
 
 
+# ───────────────────────── teste ao vivo ─────────────────────────
+
+def cmd_teste_ao_vivo(a, ctx):
+    """Chama cada API com dados sintéticos (nenhum dado de paciente) e confere a resposta."""
+    import platform
+    linhas, falhas = [], 0
+    def passo(nome, fn):
+        nonlocal falhas
+        t0 = time.time()
+        try:
+            ok, det = fn()
+        except Exception as e:  # registra qualquer falha sem interromper
+            ok, det = False, f"{type(e).__name__}: {str(e)[:160]}"
+        dur = time.time() - t0
+        falhas += 0 if ok else 1
+        linha = f"{'✔' if ok else '✖'} {nome:<38} {dur:5.1f}s  {det}"
+        linhas.append(linha)
+        print(linha, flush=True)
+
+    def jax_termo():
+        r = verificar_termo(ctx, "HP:0001251")
+        return r["status"] == "verificado" and r.get("rotulo") == "Ataxia", f"{r.get('id')} {r.get('rotulo')} [{r['status']}]"
+    def jax_busca():
+        j = ctx.get(f"{JAX}/search?q=gait%20ataxia&limit=3", "HPO/JAX")
+        ids = [t["id"] for t in j.get("terms", [])]
+        return bool(ids), ", ".join(ids)
+    def jax_ancestrais():
+        anc = {x.get("id") for x in ctx.get(f"{JAX}/terms/HP:0002066/ancestors", "HPO/JAX")}
+        return "HP:0001251" in anc, f"{len(anc)} ancestrais; inclui Ataxia: {'HP:0001251' in anc}"
+    def jax_anotacao():
+        d = parse_anotacao(ctx.get("https://ontology.jax.org/api/network/annotation/OMIM:614575", "HPO anotações"))
+        return len(d["termos"]) > 10 and "RFC1" in d["genes"], f"{d['nome'][:40]} · {len(d['termos'])} termos · genes {d['genes']}"
+    def monarch():
+        res = parse_monarch(ctx.get(f"{MONARCH}/semsim/search/HP:0002066,HP:0001284,HP:0012735/{urllib.parse.quote('Human Diseases')}?limit=5", "Monarch"))
+        return bool(res) and bool(res[0]["casamentos"]), " · ".join(f"{r['nome'][:30]}" for r in res[:3])
+    def pcf():
+        url = f"{PCF}?" + urllib.parse.urlencode({"target": "omim", "format": "json", "hpo_id": "HP:0002066,HP:0001284,HP:0012735"})
+        res = parse_pcf(ctx.get(url, "PubCaseFinder", tentativas=1))
+        return bool(res), f"{len(res)} resultados; 1º: {res[0]['id'] if res else '—'}"
+    def gencc():
+        tsv, data = gencc_linhas(ctx, atualizar=True)
+        l = parse_gencc(tsv, "RFC1")
+        return any(x["classificacao"] == "Definitive" for x in l), f"exportação de {data} · {len(tsv)//1024} KB · RFC1: {len(l)} curadorias"
+    def panelapp(reg):
+        def f():
+            try:
+                res = parse_panelapp_genes(ctx.get(f"{PANELAPP[reg]}/genes/RFC1/?format=json", f"PanelApp {reg}"))
+            except LookupError:
+                return True, "respondeu: RFC1 em nenhum painel"
+            return True, f"RFC1 em {len(res)} painel(is)"
+        return f
+    def strs():
+        s = strs_do_gene(ctx, "RFC1")
+        return bool(s) and s[0]["motivo"] == "AAGGG", f"{s[0]['locus']} em {len(s[0]['paineis'])} painel(is)" if s else "nenhum STR"
+    def variante():
+        r = consultar_variante(ctx, "NM_000267.3:c.1381C>T")
+        vv, g, cv = r["vv"], r.get("gnomad", {}), r.get("clinvar") or []
+        ok = vv["valida"] and r.get("mane_equivalente") and g.get("presente") and any(c["accession"] == "VCV000237514" for c in cv)
+        return bool(ok), (f"HGVS {'válido' if vv['valida'] else 'inválido'} · MANE {(r.get('mane_equivalente') or {}).get('transcrito')} · "
+                          f"gnomAD {'presente' if g.get('presente') else g.get('erro') or 'ausente'} · ClinVar {[c['accession'] + ' ' + str(c['classificacao']) for c in cv]}")
+    def variante_invalida():
+        r = consultar_variante(ctx, "NM_000267.3:c.1381G>T")
+        return not r["vv"]["valida"], "; ".join(r["vv"]["avisos"])[:120]
+
+    print(f"neurogen · teste ao vivo · {dt.datetime.now().isoformat(timespec='seconds')} · Python {platform.python_version()} · {platform.system()}")
+    print("Dados 100% sintéticos (termos HPO, gene e variante de exemplo). Nenhum dado de paciente é enviado.\n")
+    passo("HPO: verificar termo (JAX)", jax_termo)
+    passo("HPO: buscar termo (JAX)", jax_busca)
+    passo("HPO: ancestrais (JAX)", jax_ancestrais)
+    passo("HPO: anotações de doença (JAX)", jax_anotacao)
+    passo("Monarch: similaridade semântica", monarch)
+    passo("PubCaseFinder: ranqueamento", pcf)
+    passo("GenCC: exportação (inclui ClinGen)", gencc)
+    passo("PanelApp Reino Unido", panelapp("RU"))
+    passo("PanelApp Austrália", panelapp("AU"))
+    passo("PanelApp: expansões (STR)", strs)
+    passo("Variante: VariantValidator+gnomAD+ClinVar", variante)
+    passo("Variante inválida é recusada", variante_invalida)
+    resumo = f"\n{12 - falhas}/12 verificações OK." + ("" if not falhas else " Falhas acima: rede, proxy/firewall ou mudança na API.")
+    print(resumo)
+    if a.saida:
+        os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
+        with open(a.saida, "w", encoding="utf-8") as f:
+            f.write("\n".join(linhas) + resumo + "\n")
+        print(f"Relatório gravado em {a.saida}")
+    return 0 if not falhas else 1
+
+
 # ───────────────────────── autoteste ─────────────────────────
 
 FIX_JAX = {"id": "HP:0001251", "name": "Ataxia", "definition": "Ataxia refers to impaired coordination of voluntary muscle movement.",
@@ -1195,6 +1284,11 @@ def cmd_autoteste(a, ctx):
 # ───────────────────────── CLI ─────────────────────────
 
 def main():
+    for fluxo in (sys.stdout, sys.stderr):  # terminais do Windows não são UTF-8 por padrão
+        try:
+            fluxo.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     ap = argparse.ArgumentParser(prog="neurogen", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sessao", default="sessao")
     ap.add_argument("--cache", default="~/.cache/neurogen")
@@ -1255,6 +1349,9 @@ def main():
 
     sub.add_parser("proveniencia").set_defaults(fn=cmd_proveniencia)
     sub.add_parser("autoteste").set_defaults(fn=cmd_autoteste)
+    p = sub.add_parser("teste-ao-vivo")
+    p.add_argument("--saida", help="grava o relatório neste arquivo")
+    p.set_defaults(fn=cmd_teste_ao_vivo)
 
     a = ap.parse_args()
     try:
