@@ -4,7 +4,7 @@ description: "Investigação neurogenética interativa em português brasileiro,
 license: MIT
 metadata:
   author: Fernando Freua
-  version: "3.0.0"
+  version: "3.1.0"
   language: pt-BR
 ---
 

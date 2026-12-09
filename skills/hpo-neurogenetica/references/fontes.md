@@ -6,9 +6,9 @@ Endpoints usados por `neurogen.py`. Todos públicos e sem chave. Respostas verif
 |---|---|---|---|
 | HPO (JAX) | `https://ontology.jax.org/api/hp/terms/{HP:…}` | verificar termo | **ID obsoleto ou fundido devolve o termo substituto sem aviso**: o motor compara o ID pedido com o devolvido e marca `⊘` |
 | HPO (JAX) | `https://ontology.jax.org/api/hp/search?q=…&limit=…` | buscar candidatos | busca em inglês; resultados por relevância textual, não clínica |
-| Monarch v3 | `https://api-v3.monarchinitiative.org/v3/api/semsim/search/{HP,HP,…}/{Human Diseases\|Human Genes}?limit=` | ranquear por similaridade | escore não é probabilidade; não usa ausências; limite máximo 50 |
+| Monarch v3 | `https://api-v3.monarchinitiative.org/v3/api/semsim/search/{HP,HP,…}/{Human Diseases\|Human Genes}?limit=` | ranquear por similaridade | escore não é probabilidade; não usa ausências; limite máximo 50; **traz infecções e agrupamentos** — o motor filtra por subsets e registro OMIM |
 | Monarch v3 | `…/v3/api/entity/{MONDO:…}` | genes causais e herança de uma doença | |
-| PubCaseFinder | `https://pubcasefinder.dbcls.jp/api/get_ranked_list?target=omim\|orphanet\|gene&format=json&hpo_id=…` | segundo motor de ranqueamento | pode ser lento ou ficar indisponível; o motor usa tempo-limite e segue sem ele |
+| PubCaseFinder | `https://pubcasefinder.dbcls.jp/api/get_ranked_list?target=omim\|orphanet\|gene&format=json&hpo_id=…` | segundo motor de ranqueamento (**opcional**) | em dezembro de 2026 o site inteiro estava fora do ar ou inacessível no teste real; o motor tenta uma vez, por até 20 s, e segue sem ele |
 | GenCC | `https://thegencc.org/download/action/submissions-export-tsv?format=new` | validade gene–doença por curador (inclui ClinGen) | arquivo grande, atualizado semanalmente: fica em cache com data; **sem OMIM** |
 | PanelApp RU | `https://panelapp.genomicsengland.co.uk/api/v1/genes/{SÍMBOLO}/` e `/api/v1/strs/` | painéis, nível, herança, tags, expansões | nível 3 = verde, 2 = âmbar, 1 = vermelho; o filtro por gene em `/strs/` não funciona, o motor percorre a lista |
 | PanelApp AU | `https://panelapp-aus.org/api/v1/genes/{SÍMBOLO}/` | segunda curadoria de painéis | |

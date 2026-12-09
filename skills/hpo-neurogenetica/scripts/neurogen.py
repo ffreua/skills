@@ -234,8 +234,20 @@ def parse_monarch(lista):
                                "exato": exato, "ancestral": v.get("match_subsumer_label"), "escore": v.get("score"),
                                "oposto": (not exato) and opostos(v.get("match_source_label") or "", v.get("match_target_label") or "")})
         out.append({"pos": i, "id": s.get("id"), "nome": s.get("name"), "escore": x.get("score"),
-                    "metrica": (x.get("similarity") or {}).get("metric"), "casamentos": casamentos})
+                    "metrica": (x.get("similarity") or {}).get("metric"), "casamentos": casamentos,
+                    "grupo": any(re.search(r"grouping|group_of_disorders", t) for t in (s.get("subsets") or [])),
+                    "omim": [r for r in (s.get("xref") or []) if r.startswith("OMIM:")][:2]})
     return out
+
+
+def filtrar_mendelianas(res):
+    """Remove agrupamentos de doenças e entidades sem registro OMIM (infecções, condições comuns)."""
+    mantidos = [r for r in res if not r["grupo"] and r["omim"]]
+    removidos = {"agrupamento de doenças": sum(1 for r in res if r["grupo"]),
+                 "sem registro OMIM (não mendeliana: infecção, condição comum…)": sum(1 for r in res if not r["grupo"] and not r["omim"])}
+    for i, r in enumerate(mantidos, 1):
+        r["pos"] = i
+    return mantidos, removidos
 
 
 def parse_pcf(j):
@@ -271,10 +283,20 @@ def cmd_ranquear(a, ctx):
         try:
             if f == "monarch":
                 grupo = "Human Diseases" if a.grupo == "doencas" else "Human Genes"
-                url = f"{MONARCH}/semsim/search/{','.join(termos)}/{urllib.parse.quote(grupo)}?limit={min(a.limite, 50)}"
+                pedir = min(50, a.limite * 5) if a.grupo == "doencas" and not a.incluir_nao_mendelianas else min(a.limite, 50)
+                url = f"{MONARCH}/semsim/search/{','.join(termos)}/{urllib.parse.quote(grupo)}?limit={pedir}"
                 res = parse_monarch(ctx.get(url, "Monarch"))
                 ctx.log("Monarch", url, "ok", f"{len(res)} resultados")
-                print(f"── Monarch semsim · {grupo} · métrica {res[0]['metrica'] if res else '?'}")
+                metrica = res[0]["metrica"] if res else "?"
+                nota_filtro = ""
+                if a.grupo == "doencas" and not a.incluir_nao_mendelianas:
+                    res, removidos = filtrar_mendelianas(res)
+                    tirados = "; ".join(f"{n} {k}" for k, n in removidos.items() if n)
+                    nota_filtro = f"  Filtro mendeliano: dos {pedir} primeiros, removidos {tirados or 'nenhum'} (use --incluir-nao-mendelianas para ver todos).\n"
+                res = res[: a.limite]
+                print(f"── Monarch semsim · {grupo} · métrica {metrica}")
+                if nota_filtro:
+                    print(nota_filtro, end="")
                 for r in res:
                     print(f"  {r['pos']:>2}. {r['nome']} ({r['id']}) · escore {r['escore']:.2f}")
                     for c in r["casamentos"]:
@@ -286,11 +308,16 @@ def cmd_ranquear(a, ctx):
                             print(f"        ≈ {c['paciente']} → {c['alvo']} ({via}){alerta}")
                     if any(c["oposto"] for c in r["casamentos"]):
                         print("        ⚠ Parte do escore vem de achado oposto ao do paciente; o ranking superestima esta doença.")
-                print("  ≈ = casamento só por termo ancestral; confira se não é um achado oposto (ex.: arreflexia × hiper-reflexia).\n")
+                print("  ≈ = casamento só por termo ancestral; confira se não é um achado oposto (ex.: arreflexia × hiper-reflexia).")
+                print("  Ausência de uma doença na lista NÃO a exclui: o motor depende de como cada doença foi anotada.\n")
             else:
                 alvo = {"doencas": "omim", "genes": "gene"}[a.grupo]
                 url = f"{PCF}?" + urllib.parse.urlencode({"target": alvo, "format": "json", "hpo_id": ",".join(termos)})
-                res = parse_pcf(ctx.get(url, "PubCaseFinder"))[: a.limite]
+                t_ant, ctx.timeout = ctx.timeout, min(ctx.timeout, 20)
+                try:
+                    res = parse_pcf(ctx.get(url, "PubCaseFinder", tentativas=1))[: a.limite]
+                finally:
+                    ctx.timeout = t_ant
                 ctx.log("PubCaseFinder", url, "ok", f"{len(res)} resultados")
                 print(f"── PubCaseFinder · alvo {alvo}")
                 for r in res:
@@ -299,7 +326,8 @@ def cmd_ranquear(a, ctx):
                 print()
             algum = True
         except (Indisponivel, LookupError) as e:
-            print(f"── {f}: ◌ {e}. Siga sem este motor e diga isso no diferencial.\n")
+            extra = " (serviço externo frequentemente lento ou fora do ar; é opcional)" if f == "pubcasefinder" else ""
+            print(f"── {f}: ◌ {e}{extra}. Siga sem este motor e diga isso no diferencial.\n")
     return 0 if algum else 3
 
 
@@ -1115,8 +1143,9 @@ def cmd_teste_ao_vivo(a, ctx):
         except Exception as e:  # registra qualquer falha sem interromper
             ok, det = False, f"{type(e).__name__}: {str(e)[:160]}"
         dur = time.time() - t0
-        falhas += 0 if ok else 1
-        linha = f"{'✔' if ok else '✖'} {nome:<38} {dur:5.1f}s  {det}"
+        falhas += 0 if ok in (True, None) else 1
+        marca = "✔" if ok else ("◌" if ok is None else "✖")
+        linha = f"{marca} {nome:<38} {dur:5.1f}s  {det}"
         linhas.append(linha)
         print(linha, flush=True)
 
@@ -1134,11 +1163,18 @@ def cmd_teste_ao_vivo(a, ctx):
         d = parse_anotacao(ctx.get("https://ontology.jax.org/api/network/annotation/OMIM:614575", "HPO anotações"))
         return len(d["termos"]) > 10 and "RFC1" in d["genes"], f"{d['nome'][:40]} · {len(d['termos'])} termos · genes {d['genes']}"
     def monarch():
-        res = parse_monarch(ctx.get(f"{MONARCH}/semsim/search/HP:0002066,HP:0001284,HP:0012735/{urllib.parse.quote('Human Diseases')}?limit=5", "Monarch"))
-        return bool(res) and bool(res[0]["casamentos"]), " · ".join(f"{r['nome'][:30]}" for r in res[:3])
+        bruto = parse_monarch(ctx.get(f"{MONARCH}/semsim/search/HP:0002066,HP:0001284,HP:0012735/{urllib.parse.quote('Human Diseases')}?limit=50", "Monarch"))
+        res, rem = filtrar_mendelianas(bruto)
+        return bool(res) and bool(res[0]["omim"]), f"{sum(rem.values())} removidos pelo filtro mendeliano · 1º: {res[0]['nome'][:35] if res else '—'}"
     def pcf():
         url = f"{PCF}?" + urllib.parse.urlencode({"target": "omim", "format": "json", "hpo_id": "HP:0002066,HP:0001284,HP:0012735"})
-        res = parse_pcf(ctx.get(url, "PubCaseFinder", tentativas=1))
+        t_ant, ctx.timeout = ctx.timeout, min(ctx.timeout, 20)
+        try:
+            res = parse_pcf(ctx.get(url, "PubCaseFinder", tentativas=1))
+        except Indisponivel as e:
+            return None, f"opcional — serviço externo indisponível ({str(e)[:60]})"
+        finally:
+            ctx.timeout = t_ant
         return bool(res), f"{len(res)} resultados; 1º: {res[0]['id'] if res else '—'}"
     def gencc():
         tsv, data = gencc_linhas(ctx, atualizar=True)
@@ -1179,7 +1215,8 @@ def cmd_teste_ao_vivo(a, ctx):
     passo("PanelApp: expansões (STR)", strs)
     passo("Variante: VariantValidator+gnomAD+ClinVar", variante)
     passo("Variante inválida é recusada", variante_invalida)
-    resumo = f"\n{12 - falhas}/12 verificações OK." + ("" if not falhas else " Falhas acima: rede, proxy/firewall ou mudança na API.")
+    opc = sum(1 for l in linhas if l.startswith("◌"))
+    resumo = f"\n{12 - falhas - opc}/12 verificações OK" + (f", {opc} opcional(is) indisponível(is)" if opc else "") + "." + ("" if not falhas else " Falhas acima: rede, proxy/firewall ou mudança na API.")
     print(resumo)
     if a.saida:
         os.makedirs(os.path.dirname(os.path.abspath(a.saida)), exist_ok=True)
@@ -1240,6 +1277,11 @@ def cmd_autoteste(a, ctx):
     check("Monarch: casamento por ancestral detectado", any(not c["exato"] for c in m[0]["casamentos"]))
     check("Monarch: achado oposto sinalizado (arreflexia × hiper-reflexia)", any(c["oposto"] for c in m[0]["casamentos"]))
     check("Monarch: casamento exato não é oposto", not m[0]["casamentos"][0]["oposto"])
+    teste = [{"subject": {"id": "MONDO:1", "name": "measles"}, "score": 9},
+             {"subject": {"id": "MONDO:2", "name": "cerebellar ataxia", "subsets": ["disease_grouping"], "xref": ["OMIM:1"]}, "score": 8},
+             {"subject": {"id": "MONDO:3", "name": "SCA41", "xref": ["OMIM:616410"]}, "score": 7}]
+    mant, rem = filtrar_mendelianas(parse_monarch(teste))
+    check("Monarch: filtro remove infecção e agrupamento", [r["id"] for r in mant] == ["MONDO:3"] and sum(rem.values()) == 2)
     p = parse_panelapp_genes(FIX_PANELAPP)
     check("PanelApp: nível e tags", p[0]["nivel"].startswith("vermelho") and "currently-ngs-unreportable" in p[0]["tags"])
     g = parse_gencc(FIX_GENCC, "XYZ1")
@@ -1315,6 +1357,8 @@ def main():
     p.add_argument("--grupo", choices=["doencas", "genes"], default="doencas")
     p.add_argument("--limite", type=int, default=10)
     p.add_argument("--consentimento", action="store_true")
+    p.add_argument("--incluir-nao-mendelianas", action="store_true",
+                   help="não remove agrupamentos e condições sem OMIM (infecções etc.) do ranking de doenças")
     p.set_defaults(fn=cmd_ranquear)
 
     p = sub.add_parser("gene")

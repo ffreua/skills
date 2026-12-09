@@ -22,6 +22,8 @@ python3 scripts/neurogen.py ranquear --presentes … --fonte monarch --grupo gen
 Regras de leitura:
 
 - O Monarch usa similaridade semântica (por padrão, conteúdo de informação dos ancestrais em comum); o escore é relativo à consulta e **não é probabilidade**.
+- **Filtro mendeliano (padrão):** o motor remove do ranking de doenças os agrupamentos (ex.: "cerebellar ataxia") e as entidades sem registro OMIM (infecções e condições comuns — num teste real, "tosse" trouxe sarampo, coqueluche e resfriado ao topo). Diga quantos foram removidos. `--incluir-nao-mendelianas` mostra tudo.
+- **Ausência na lista não exclui:** no teste real com marcha atáxica + arreflexia + tosse, CANVAS — o diagnóstico clássico dessa tríade — não apareceu entre os 50 primeiros do Monarch, porque as anotações da doença usam termos vizinhos (hiporreflexia, Aquileu ausente). O raciocínio clínico e os módulos de `neuro/` prevalecem; use `pergunta` e `gene` para testar a hipótese clássica.
 - Os motores **não usam as ausências avaliadas**: diga isso. Rebaixar uma hipótese porque um achado esperado foi ativamente excluído é trabalho do raciocínio clínico.
 - O motor mostra quais termos do paciente casaram com quais termos da doença: `✓` casamento exato; `≈` casamento só por termo ancestral. Use isso para apontar o que sustenta e o que falta.
 - `⚠ POSSÍVEL ACHADO OPOSTO`: o motor casou um achado do paciente com o oposto na doença (ex.: arreflexia × hiper-reflexia, hipotonia × hipertonia), porque ambos descendem do mesmo ancestral. Esse casamento NÃO conta a favor: diga que o ranking superestima a doença e reavalie a posição dela no raciocínio clínico.
