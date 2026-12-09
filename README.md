@@ -1,6 +1,6 @@
 # Skills — Fernando Freua
 
-Coleção de skills para agentes de IA (Claude Code, Cursor, Codex, OpenCode e outros), com foco em medicina baseada em evidências, neurologia e comunicação científica em português brasileiro.
+Coleção de skills para agentes de IA (Claude Code, Claude.ai, Cursor, Codex, OpenCode e outros), com foco em medicina baseada em evidências, neurologia e comunicação científica em português brasileiro.
 
 ## Skills disponíveis
 
@@ -59,28 +59,27 @@ A skill apoia a leitura crítica da literatura e não substitui o julgamento cl�
 
 ## revisao-sistematica-interativa
 
+A partir de uma revisão sistemática ou metanálise em PDF (com o suplemento, se houver), a skill:
+
+- conduz uma **leitura em módulos**: PORTAL (o documento e a decisão em jogo) → ALICERCE (o método da revisão) → SOLIDEZ (risco de viés, pesos, sensibilidade e certeza por desfecho) → BIFURCAÇÃO (a rota que você escolhe) → MAGNITUDE (efeito absoluto e relativo) → RAIZ (o estudo primário de maior peso) → NÚMEROS (o que o resultado diz e não diz);
+- trabalha sob **ancoragem documental**: toda afirmação vem com o trecho literal e a página, o que o documento não diz é registrado como ausência (`∅`), e a IA não dá nota nem veredito — o julgamento é seu;
+- **confere o documento com ele mesmo**: contagens de risco de viés contra a floresta, efeito absoluto contra o recálculo pelo risco basal, texto contra tabela;
+- fecha com **PONTE** (explicação ao paciente em frequências naturais, benefício e dano lado a lado) e **CÁTEDRA** (síntese fiel para aula ou equipe, com o que ficou de fora);
+- explica conceitos estatísticos a qualquer momento (**LÉXICO**: NNT, IC, OR, HR, I²…).
+
+O motor `scripts/ancora.py` extrai o texto com página, localiza candidatos para cada item, **audita cada resposta** antes da entrega (trecho citado × página, número sem origem, linguagem especulativa ou de veredito), faz as contas de efeito absoluto e NNT passo a passo e gera o dossiê da sessão.
+
+Instalar em todos os agentes, para todos os projetos:
+
 ```bash
 npx skills add ffreua/skills --skill revisao-sistematica-interativa -g -a '*' -y
 ```
 
-Anexe a revisão (e o suplemento, se houver) e peça "analise essa revisão". A skill trabalha sob **ancoragem documental**: toda afirmação vem com o trecho literal e a página, o que o documento não diz é registrado como ausência (`∅`) e nenhuma nota ou veredito é dado no lugar do seu julgamento.
+Ou peça ao seu agente: *"Instale a skill revisao-sistematica-interativa do repositório ffreua/skills usando npx skills, globalmente e para todos os agentes."* No Claude.ai, use o arquivo `.skill` da página de [Releases](../../releases).
 
-| Módulo | Pergunta |
-|---|---|
-| **PORTAL** | O que temos em mãos e qual decisão está em jogo? |
-| **ALICERCE** | A revisão foi construída com método? (sete itens estruturais ◆ e três de contexto ◇) |
-| **SOLIDEZ** | Os estudos que sustentam o desfecho resistem à inspeção? (risco de viés, pesos, teste de estresse, certeza) |
-| **BIFURCAÇÃO** | Por qual rota seguir — 🟢 firme, 🟡 com ressalva, 🟠 descida, 🔴 interrompida? (você escolhe) |
-| **MAGNITUDE** | Quanto muda, em números absolutos, e com que certeza? |
-| **RAIZ** | O que o estudo de maior peso fez de fato? (matrizes para ECR, coorte, caso-controle, acurácia, conglomerados, não inferioridade) |
-| **NÚMEROS** | O que este resultado diz e o que não autoriza dizer? |
-| **LÉXICO** | O que significa este conceito? (a qualquer momento) |
-| **PONTE** | Como dizer isso ao paciente, com benefício e dano lado a lado? |
-| **CÁTEDRA** | Como apresentar à equipe sem distorcer? |
+Uso: anexe a revisão e peça naturalmente — "analise essa revisão", "dá para confiar nesse resultado?", "qual o GRADE?", "como explico isso ao paciente?", "vou apresentar na reunião".
 
-O motor `scripts/ancora.py` extrai o texto com página, localiza candidatos para cada item, **audita** cada resposta (trecho citado × página, número sem origem, linguagem especulativa ou de veredito), faz as contas de efeito absoluto e NNT passo a passo e gera o dossiê final da sessão.
-
-Artigo primário isolado: `analise-de-artigos-cientificos`. Revisão sistemática, metanálise ou overview: esta skill.
+Artigo primário isolado: `analise-de-artigos-cientificos`. A skill apoia a leitura crítica e não substitui o julgamento clínico nem avaliações formais (AMSTAR 2, RoB 2, GRADE).
 
 ## hpo-neurogenetica
 
