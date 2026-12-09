@@ -8,7 +8,7 @@ Coleção de skills para agentes de IA (Claude Code, Claude.ai, Cursor, Codex, O
 |---|---|
 | [`analise-de-artigos-cientificos`](skills/analise-de-artigos-cientificos) | Interpretação crítica e interativa de artigos científicos da saúde: identifica o delineamento, extrai resultados com rastreabilidade, avalia magnitude, incerteza, vieses e relevância clínica, e entrega uma interface interativa em 4 etapas. |
 | [`revisao-sistematica-interativa`](skills/revisao-sistematica-interativa) | Leitura ancorada e interativa de revisões sistemáticas e metanálises: a IA localiza e transcreve com página, você julga. Percorre método, solidez da evidência, rota de decisão, efeitos absolutos e estudo primário de maior peso, e fecha com a conversa com o paciente e a síntese para a equipe. |
-| [`hpo-neurogenetica`](skills/hpo-neurogenetica) | Investigação neurogenética em seis etapas, com fenotipagem HPO verificável, entrevista adaptativa e planejamento molecular para revisão médica. |
+| [`hpo-neurogenetica`](skills/hpo-neurogenetica) | Investigação neurogenética interativa com HPO verificado na fonte, entrevista adaptativa, motores de similaridade fenotípica (com consentimento), validade gene–doença, painéis e expansões de repetição, plano molecular e Phenopacket. Só casos desidentificados. |
 
 ## Instalação
 
@@ -83,17 +83,36 @@ Artigo primário isolado: `analise-de-artigos-cientificos`. A skill apoia a leit
 
 ## hpo-neurogenetica
 
+> ⚠️ **Use apenas casos sintéticos ou desidentificados.** Não informe nome ou iniciais, data de nascimento, prontuário, CPF, RG, cartão SUS, endereço, telefone, e-mail, nomes de familiares ou do serviço, fotos ou laudos com cabeçalho. Use idade e o quadro clínico. A skill exibe esse aviso em todo caso novo, verifica cada entrada e bloqueia exportações com identificadores.
+
+A partir de um caso neurogenético desidentificado, a skill conduz uma trilha interativa — **TRIAGEM → FENÓTIPO → ENTREVISTA → DIFERENCIAL → GENES → PLANO → SÍNTESE** — e:
+
+- **fenotipa com HPO verificado na fonte oficial**: cada código é conferido (ID, rótulo, vigência) e IDs obsoletos ou fundidos são detectados, inclusive quando a API devolve o substituto sem avisar;
+- separa **estados clínicos** (presente, ausência avaliada, incerto, não avaliado) do **estado do código** (verificado, pendente, obsoleto);
+- conduz **entrevista adaptativa**, uma pergunta por vez, escolhida pelo que mais muda a prioridade ou o próximo exame;
+- roda **motores de similaridade fenotípica de verdade** (Monarch e PubCaseFinder), só com **consentimento explícito** e enviando apenas códigos HPO — e avisa quando um "casamento" é, na verdade, um achado oposto (ex.: arreflexia × hiper-reflexia);
+- mostra a **validade gene–doença** por curador (GenCC, que inclui ClinGen), os painéis do PanelApp (Reino Unido e Austrália) e as **expansões de repetição** com limiares, apontando divergências e o que isso muda no exame a pedir;
+- separa **cinco níveis de evidência** (fenótipo, validade, mecanismo, variante, confirmação) e pondera exames negativos pelo que eles detectam;
+- exporta painel do caso, tabelas HPO e **Phenopacket v2** (rascunho com checagem estrutural).
+
+O motor `scripts/neurogen.py` (Python, sem dependências) faz a checagem de privacidade, a verificação e busca de HPO, o ranqueamento, a consulta de genes, a validação e o painel do caso, e registra a **proveniência** de cada consulta. Onde não há internet, ele declara a fonte indisponível em vez de simular.
+
 ```bash
-npx skills add ffreua/skills --skill hpo-neurogenetica
+npx skills add ffreua/skills --skill hpo-neurogenetica -g -a '*' -y
 ```
 
-No agente, solicite uma investigação neurogenética e apresente um caso sintético ou desidentificado. A disponibilidade de controles visuais, fontes online e exportação depende do agente.
+Ou peça ao seu agente: *"Instale a skill hpo-neurogenetica do repositório ffreua/skills usando npx skills, globalmente e para todos os agentes."*
+
+Uso: "vamos investigar um caso de ataxia", "codifique esses achados em HPO", "RFC1 é causa estabelecida de quê?", "reanalise este exoma negativo". A skill apoia o raciocínio médico e não emite diagnóstico nem laudo.
 
 ## Estrutura do repositório
 
 ```
 skills/
 ├── hpo-neurogenetica/
+│   ├── SKILL.md
+│   ├── references/
+│   └── scripts/neurogen.py
 ├── revisao-sistematica-interativa/
 └── analise-de-artigos-cientificos/
     ├── SKILL.md
