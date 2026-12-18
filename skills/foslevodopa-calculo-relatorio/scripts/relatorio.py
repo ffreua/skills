@@ -428,8 +428,6 @@ def gerar(caso, modelo, saida):
     # --- 8. posologia ---
     i8 = achar('Dose equivalente de levodopa (EL)', 'w:tbl')
     el_txt = f'{M.br(M.mg_int(inf["el"]))} mg/dia'
-    if inf['conversao'] != '1':
-        el_txt += f' (convertida a {inf["conversao"]} na taxa inicial, escolha clínica fora da bula)'
     linhas8 = [[_m('Dose equivalente de levodopa (EL)'), _n(el_txt)],
                [_m(f'Taxa basal ({inf["horas_vigilia"]} h de vigília)'), _n(f'{M.br(inf["basal"], 2)} mL/h')]]
     if inf['baixa'] is not None:
@@ -461,9 +459,7 @@ def gerar(caso, modelo, saida):
     els[i8][1] = reconstruir_tabela(els[i8][1], 0, linhas8)
 
     i8n = achar('Taxas iniciais estimadas')
-    formula = ('[(EL × 0,92 × 1,41) ÷ 240] ÷ horas de vigília' if inf['conversao'] == '1' else
-               f'aplicada a {inf["conversao"]} do EL, [(EL × {inf["conversao"]} × 0,92 × 1,41) ÷ 240] ÷ horas de '
-               'vigília (conversão reduzida, escolha clínica fora da bula)')
+    formula = '[(EL × 0,92 × 1,41) ÷ 240] ÷ horas de vigília'
     composicao = []
     if inf['horas_alta']:
         composicao.append('as horas na taxa alta')

@@ -1,6 +1,6 @@
 # As contas e de onde vêm
 
-Tudo está em `scripts/tabelas.py` (números, com a fonte ao lado) e `scripts/motor.py` (regras). O painel HTML recebe os mesmos números por injeção, e o autoteste compara painel e script em dezenas de casos.
+A infusão segue **só a orientação do fabricante** (bula e Guia de Prescrição do VYALEV®). Tudo está em `scripts/tabelas.py` (números, com a fonte ao lado) e `scripts/motor.py` (regras). O painel HTML recebe os mesmos números por injeção, e o autoteste compara painel e script em dezenas de casos.
 
 ## Fontes
 - **JOST** — Jost ST, et al. *Levodopa dose equivalency in Parkinson's disease: updated systematic review and proposals.* Mov Disord. 2023;38(7):1236-52. doi:10.1002/mds.29410. Tabela 3 (protocolo de conversão) e notas a–d da Tabela 1.
@@ -41,14 +41,15 @@ Dois inibidores da COMT diferentes ao mesmo tempo: recusado (não há fator).
 1. Some **só a levodopa oral tomada na vigília** (normalmente 16 h): ×1 liberação imediata (inclui suspensão enteral e a levodopa do Stalevo®), ×0,75 liberação sustentada/controlada/prolongada.
 2. **Não** entram: levodopa de resgate, dose noturna, qualquer outro antiparkinsoniano.
 3. Se **qualquer** inibidor da COMT for usado nas 24 h, em qualquer dose: **soma × 1,33** (o fator vai na soma, depois de tudo somado).
-4. Opção declarada: opicapona × 1,5 (prática clínica; a bula diz 1,33).
+4. O fator é o mesmo para entacapona, tolcapona e opicapona (guia, p. 11: "independentemente da dose do inibidor da COMT").
 
 Dupla liberação: a Tabela 4 não cita; a skill usa 0,75 e avisa.
 
 ## 3. Infusão (bula, item 8; guia)
 - `EL16 = EL ÷ horas de vigília × 16`.
 - **Taxa basal (mL/h) = [(EL × 0,92 × 1,41) ÷ 240] ÷ horas de vigília**, arredondada a 0,01 (passo da bomba), infundida 24 h. Conferida contra a **faixa da Tabela 5** (28 faixas de EL16, 0,15 a 1,04 mL/h).
-- Conversão reduzida (fora da bula): multiplica o EL por 2/3, 1/2 ou 1/3.
+- Vigília diferente de 16 h (guia, p. 13): ajuste o EL para 16 h — EL ÷ horas acordado × 16 — antes de consultar a Tabela 5. A fórmula da taxa já faz isso ao dividir pelas horas de vigília.
+- Premissas do guia: o EL de 16 h é aumentado em 50 % para cobrir 24 h; a foslevodopa subcutânea é 8 % mais biodisponível (0,92); razão de peso molecular 1,41:1; 240 mg de foslevodopa por mL.
 - Taxa baixa = basal × (1 − 10 a 30 %); taxa alta = basal × (1 + 5 a 10 %) (guia).
 - **Dose de ataque** (Tabela 6): o mais próximo da primeira dose da manhã; 0,1 mL ≈ 17 mg de levodopa; bomba dá 0,1 a 3,0 mL em passos de 0,1. Pontos da tabela: 0,6 mL ≈ 100 mg; 0,9–1,2 ≈ 150–200; 1,5–1,8 ≈ 250–300; 2,0 ≈ 350.
 - **Dose extra** (Tabela 7): 0,10 / 0,15 / 0,20 / 0,25 / 0,30 mL ≈ 17 / 25,5 / 34 / 42,5 / 51 mg; no máximo 1 por hora.
@@ -60,10 +61,3 @@ Exemplo do próprio modelo de relatório, reproduzido pelo autoteste: EL 875 mg,
 
 ## 4. Contraindicações da bula (item 4) — para o médico conferir
 Hipersensibilidade aos componentes; glaucoma de ângulo fechado; doença cardiovascular, cerebrovascular, endócrina, renal, hepática, hematológica ou pulmonar não compensada (inclui asma); IMAO não seletivo ou MAO-A (suspender ≥ 2 semanas antes; IMAO-B na dose recomendada pode seguir); lesão cutânea suspeita ou história de melanoma; amina simpaticomimética; feocromocitoma, hipertireoidismo, síndrome de Cushing.
-
-## 5. Outras calculadoras
-A calculadora pública do Dr. Rubens Cury (rubensgcury.github.io/foslevodopa, licença CC BY-NC-ND 4.0) serviu de **comparação**, não de fonte: nenhum código, texto ou tabela dela foi copiado. Diferenças conhecidas e como esta skill trata cada uma:
-- **Opicapona ×1,5 no EL** — é a prática relatada pelo autor; aqui é opção declarada (padrão: ×1,33 da bula).
-- **Frascos** — a dose calculada é a da vigília; a bomba infunde 24 h. Aqui o volume é de 24 h e desconta as horas na taxa baixa (a noite), o que aproxima as duas contas.
-- **Taxa máxima** — 1,04 mL/h é o teto da bula; a bomba aceita programar mais, mas a bula diz que as taxas não devem exceder 1,04.
-- **Conversão reduzida automática** — aqui nunca é automática.

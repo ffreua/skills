@@ -73,8 +73,8 @@ MEDICAMENTOS = [
          exemplos_br='Tasmar®', fonte='JOST',
          nota='LEDD: 0,5 × LEDD da levodopa das tomadas cobertas pela tolcapona (efeito de ~8 h; Jost, nota a).'),
     dict(codigo='opicapona', nome='Opicapona', classe='comt', fator=0.5, fator_el_bula=1.33,
-         fator_el_pratica=1.5, exemplos_br='Ongentys®', fonte='JOST',
-         nota='LEDD: 0,5 × LEDD de toda a levodopa do dia (dose única diária; Jost, nota a). EL da bula: ×1,33 como qualquer inibidor; a skill oferece ×1,5 como opção da prática clínica, sempre declarada.'),
+         exemplos_br='Ongentys®', fonte='JOST',
+         nota='LEDD: 0,5 × LEDD de toda a levodopa do dia (dose única diária; Jost, nota a). EL da bula: ×1,33, como qualquer inibidor da COMT (Tabela 4).'),
     # --- IMAO-B ---
     dict(codigo='selegilina_oral', nome='Selegilina oral', classe='outro', fator=10,
          exemplos_br='Jumexil®, Niar®', fonte='JOST', nota=''),
@@ -143,7 +143,6 @@ EXTRAS_PARA_REVER = 5          # ≥ 5 doses extras/24 h → considerar rever a 
 ATAQUE_MIN, ATAQUE_MAX = 0.1, 3.0   # bomba: 0,1 a 3,0 mL em passos de 0,1
 HORAS_VIGILIA_MIN, HORAS_VIGILIA_MAX, HORAS_VIGILIA_PADRAO = 8, 24, 16
 FATOR_COMT_BULA = 1.33
-FATOR_OPICAPONA_PRATICA = 1.5
 
 # Tabela 5 (bula) = Tabela 1 (guia): taxas nos limites de cada faixa de 100 mg de EL16.
 _TAXAS_T5 = ['0.15', '0.17', '0.20', '0.24', '0.27', '0.30', '0.34', '0.37', '0.40', '0.44',
@@ -175,8 +174,6 @@ TABELA_7 = {'0.10': 17, '0.15': 25.5, '0.20': 34, '0.25': 42.5, '0.30': 51}
 BAIXA_MIN, BAIXA_MAX = 10, 30   # % abaixo da basal
 ALTA_MIN, ALTA_MAX = 5, 10      # % acima da basal
 
-# Conversão: 100 % é a da bula; as reduzidas são escolha clínica fora da bula.
-CONVERSOES = {'1': 1.0, '2/3': 2 / 3, '1/2': 0.5, '1/3': 1 / 3}
 
 CONTRAINDICACOES_BULA = [
     'hipersensibilidade à foslevodopa, levodopa, foscarbidopa ou carbidopa ou a qualquer componente da formulação',
@@ -201,9 +198,9 @@ def dados_para_painel():
             'taxa_minima': TAXA_MINIMA, 'taxa_maxima': TAXA_MAXIMA,
             'volume_maximo_dia': VOLUME_MAXIMO_DIA, 'extras_para_rever': EXTRAS_PARA_REVER,
             'ataque_min': ATAQUE_MIN, 'ataque_max': ATAQUE_MAX,
-            'fator_comt_bula': FATOR_COMT_BULA, 'fator_opicapona_pratica': FATOR_OPICAPONA_PRATICA,
+            'fator_comt_bula': FATOR_COMT_BULA,
             'tabela_5': tabela_5(), 'tabela_6_pontos': {str(k): v for k, v in TABELA_6_PONTOS.items()},
-            'tabela_7': TABELA_7, 'conversoes': CONVERSOES,
+            'tabela_7': TABELA_7,
             'baixa': [BAIXA_MIN, BAIXA_MAX], 'alta': [ALTA_MIN, ALTA_MAX],
         },
     }

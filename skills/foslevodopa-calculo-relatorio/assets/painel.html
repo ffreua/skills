@@ -78,8 +78,6 @@
     </table>
     <div class="linha" style="margin-top:10px">
       <button type="button" id="adicionar">+ Medicamento</button>
-      <label class="linha" id="op-opicapona" hidden><input type="checkbox" id="opicapona-pratica">
-        Opicapona com ×1,5 no EL (prática clínica; a bula diz ×1,33)</label>
     </div>
     <div class="kpis">
       <div class="kpi"><span>LEDD total (Jost 2023)</span><b id="k-ledd">—</b><span>mg/dia · acompanhamento</span></div>
@@ -94,9 +92,6 @@
     <div class="grade">
       <label for="vigilia">Horas de vigília</label>
       <div class="linha"><input type="range" id="vigilia" min="8" max="24" step="1"><b id="vigilia-v"></b></div>
-      <label for="conversao">Conversão</label>
-      <select id="conversao"><option value="1">100 % (bula)</option><option value="2/3">2/3 (fora da bula)</option>
-        <option value="1/2">1/2 (fora da bula)</option><option value="1/3">1/3 (fora da bula)</option></select>
       <label for="baixa-on">Taxa baixa</label>
       <div class="linha"><input type="checkbox" id="baixa-on" aria-label="Usar taxa baixa">
         <input type="number" id="baixa" min="10" max="30" step="1" aria-label="Porcentagem abaixo da basal"> % abaixo
@@ -195,14 +190,8 @@ function calcularLEDD(caso, T) {
   let ledComt = 0;
   if (comt) { ledComt = base * meds[comt].fator; if (ledLev === 0) avisos.push('Inibidor da COMT sem levodopa: ele não soma nada à LEDD.'); }
   for (const it of istra) { it.ledd = 0.2 * (ledLev + ledComt); outros += it.ledd; }
-  let fatorEl = 1;
-  if (comt) {
-    fatorEl = T.bula.fator_comt_bula;
-    if (comt === 'opicapona' && (caso.opcoes || {}).opicapona_fator_pratica) {
-      fatorEl = T.bula.fator_opicapona_pratica;
-      avisos.push('EL com ×1,5 para a opicapona, por escolha clínica: a bula traz ×1,33 para qualquer inibidor da COMT.');
-    }
-  }
+  // Bula, Tabela 4: qualquer inibidor da COMT multiplica a soma por 1,33.
+  const fatorEl = comt ? T.bula.fator_comt_bula : 1;
   return { linhas: det, ledd_total: ledLev + ledComt + outros, el_vigilia: elVig, fator_el: fatorEl,
            el_bula: elVig * fatorEl, comt, tomadas_vigilia: tomVig, avisos };
 }
@@ -219,8 +208,7 @@ function calcularInfusao(caso, L, T) {
   const el = (inf.el != null && inf.el !== '') ? Number(inf.el) : L.el_bula;
   if (!(el > 0)) return { erro: 'EL da bula zero: sem levodopa oral na vigília não há conversão.' };
   const horas = Number(inf.horas_vigilia) || 16;
-  const conv = String(inf.conversao || '1');
-  const fr = B.conversoes[conv] != null ? B.conversoes[conv] : 1;
+  const fr = 1;
   const bp = inf.baixa_pct ? Number(inf.baixa_pct) : null, ap = inf.alta_pct ? Number(inf.alta_pct) : null;
   const hb = bp ? (Number(inf.horas_baixa) || 0) : 0, ha = ap ? (Number(inf.horas_alta) || 0) : 0;
   const extra = inf.extra_ml ? Number(inf.extra_ml).toFixed(2) : null;
@@ -237,7 +225,6 @@ function calcularInfusao(caso, L, T) {
   let ataque = null, ataqueSug = null;
   if (primeira) { ataqueSug = arred(primeira / B.levodopa_por_ml, 1); ataque = Math.min(Math.max(ataqueSug, B.ataque_min), B.ataque_max); }
   const avisos = [];
-  if (conv !== '1') avisos.push(`Conversão reduzida (${conv}): não está na bula, que converte 100 % do EL. Escolha clínica.`);
   if (faixa && !(basal >= faixa.tmin - 1e-9 && basal <= faixa.tmax + 1e-9)) avisos.push(`Taxa basal fora da faixa da Tabela 5 para o EL16 ${faixa.rotulo}.`);
   for (const [nome, tx] of [['basal', basal], ['baixa', baixa], ['alta', alta]]) {
     if (tx == null) continue;
@@ -248,7 +235,7 @@ function calcularInfusao(caso, L, T) {
   if (vol > B.volume_maximo_dia) avisos.push(`≈ ${br(vol, 1)} mL/dia: acima de 25 mL, a dose diária máxima recomendada.`);
   if (extra && nExtras >= B.extras_para_rever) avisos.push('5 ou mais doses extras por dia: a bula manda considerar rever a taxa basal.');
   if (ataqueSug != null && (ataqueSug < B.ataque_min || ataqueSug > B.ataque_max)) avisos.push('A primeira dose da manhã fica fora do que a bomba dá na dose de ataque (0,1 a 3,0 mL); foi usado o limite.');
-  return { el, horas, conv, el16: Math.round(el16), basal, baixa, alta, bp, ap, hb, ha, extra, nExtras, faixa,
+  return { el, horas, el16: Math.round(el16), basal, baixa, alta, bp, ap, hb, ha, extra, nExtras, faixa,
            volume: arred(vol, 2), frascos, caixas, ataque, primeira, avisos };
 }
 function br(x, casas) { return Number(x).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }); }
@@ -298,8 +285,7 @@ if (typeof module !== 'undefined') module.exports = { calcularLEDD, calcularInfu
   const inf = caso.infusao;
   const lig = (id, chave, conv) => { const el = $(id); el.value = inf[chave] ?? ''; el.oninput = el.onchange = () => { inf[chave] = conv ? conv(el.value) : el.value; atualizar(); }; };
   inf.horas_vigilia = inf.horas_vigilia || 16;
-  lig('vigilia', 'horas_vigilia', Number); lig('conversao', 'conversao');
-  $('conversao').value = inf.conversao || '1';
+  lig('vigilia', 'horas_vigilia', Number);
   lig('baixa', 'baixa_pct', Number); lig('horas-baixa', 'horas_baixa', Number);
   lig('alta', 'alta_pct', Number); lig('horas-alta', 'horas_alta', Number);
   lig('extras-dia', 'extras_dia', Number); lig('primeira', 'primeira_dose_mg', Number);
@@ -309,15 +295,12 @@ if (typeof module !== 'undefined') module.exports = { calcularLEDD, calcularInfu
   $('baixa-on').checked = !!inf.baixa_pct; $('alta-on').checked = !!inf.alta_pct;
   $('baixa-on').onchange = () => { inf.baixa_pct = $('baixa-on').checked ? (Number($('baixa').value) || guardado.baixa) : null; $('baixa').value = inf.baixa_pct || ''; atualizar(); };
   $('alta-on').onchange = () => { inf.alta_pct = $('alta-on').checked ? (Number($('alta').value) || guardado.alta) : null; $('alta').value = inf.alta_pct || ''; atualizar(); };
-  $('opicapona-pratica').checked = !!caso.opcoes.opicapona_fator_pratica;
-  $('opicapona-pratica').onchange = () => { caso.opcoes.opicapona_fator_pratica = $('opicapona-pratica').checked; atualizar(); };
   const primeiraInformada = inf.primeira_dose_mg != null && inf.primeira_dose_mg !== '';
 
   function lista(ul, avisos) { $(ul).innerHTML = avisos.map(a => `<li>${a}</li>`).join(''); }
   let textoGerado = '';
   function atualizar() {
     const L = calcularLEDD(caso, T);
-    $('op-opicapona').hidden = !(L.comt === 'opicapona');
     if (L.erro) { lista('avisos-ledd', [L.erro]); return; }
     document.querySelectorAll('#linhas tr').forEach((tr, i) => {
       const d = L.linhas[i] || {};
@@ -364,7 +347,7 @@ if (typeof module !== 'undefined') module.exports = { calcularLEDD, calcularInfu
     lista('avisos-inf', R.avisos);
     if (!R.avisos.length && !L.avisos.length) $('avisos-inf').innerHTML = '<li class="ok" style="background:#EEF8F2;border-left-color:#2E7D5B">Sem avisos da bula para estes valores.</li>';
     const partes = ['VYALEV® (foslevodopa/foscarbidopa hidratada) solução injetável 240 mg/mL + 12 mg/mL, infusão subcutânea contínua 24 h/dia pela bomba Vyafuser™.',
-      `Taxa basal ${br(R.basal, 2)} mL/h (EL ${br(R.el, 0)} mg${R.conv === '1' ? '' : ' com conversão de ' + R.conv}, vigília de ${R.horas} h).`];
+      `Taxa basal ${br(R.basal, 2)} mL/h (EL ${br(R.el, 0)} mg, vigília de ${R.horas} h).`];
     const alt = [];
     if (R.baixa != null) alt.push(`taxa baixa ${br(R.baixa, 2)} mL/h${R.hb ? ` (${R.hb} h/dia)` : ''}`);
     if (R.alta != null) alt.push(`taxa alta ${br(R.alta, 2)} mL/h${R.ha ? ` (${R.ha} h/dia)` : ''}`);

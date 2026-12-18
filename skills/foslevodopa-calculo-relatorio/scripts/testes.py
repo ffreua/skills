@@ -53,12 +53,9 @@ def secao_infusao():
     # A noite na taxa baixa reduz os frascos: 0,44×16 + 0,31×8 = 9,52 mL → 1.
     r = M.calcular_infusao(caso([], {'el': 1300, 'baixa_pct': 30, 'horas_baixa': 8}))
     ig(r['baixa'], '0.31', 'EL 1.300: baixa'); ig(r['volume_dia'], '9.52', 'EL 1.300: volume'); ig(r['frascos_dia'], 1, 'EL 1.300: frascos com a noite na baixa')
-    # Vigília diferente de 16 h e conversão reduzida.
+    # Vigília diferente de 16 h.
     r = M.calcular_infusao(caso([], {'el': 1200, 'horas_vigilia': 12}))
     ig(r['el16'], 1600, 'EL16 com 12 h'); ig(r['basal'], '0.54', 'basal com 12 h')   # 1200·1,2972/240/12 = 0,5405
-    r = M.calcular_infusao(caso([], {'el': 1500, 'conversao': '2/3'}))
-    ig(r['basal'], '0.34', 'conversão 2/3')   # 1000·1,2972/3840 = 0,3378
-    confere(any('fora' in a or 'não está na bula' in a for a in r['avisos']), 'conversão reduzida avisa')
     # Tabela 5: a fórmula cai na faixa impressa em cada uma das 28 faixas (16 h).
     for inicio, fim, tmin, tmax, _f in T.tabela_5():
         meio = 350 if inicio is None else (3200 if fim is None else inicio + 50)
@@ -84,9 +81,6 @@ def secao_ledd():
     # Jost, Tabela 3: opicapona 50 mg + levodopa 150 mg 4x = 600 + 300 = 900.
     r = M.calcular_ledd(caso([L('levodopa_li', 150, 4), L('opicapona', 50, 1)]))
     ig(r['ledd_total'], 900, 'Jost: opicapona'); ig(r['el_bula'], '798.00', 'bula: opicapona ×1,33')
-    r = M.calcular_ledd(caso([L('levodopa_li', 150, 4), L('opicapona', 50, 1)], opcoes={'opicapona_fator_pratica': True}))
-    ig(r['el_bula'], 900, 'prática: opicapona ×1,5')
-    confere(any('1,5' in a for a in r['avisos']), 'opicapona ×1,5 avisa')
     # Jost: istradefilina 20 mg + levodopa 100 mg 3x = 300 + 60 = 360.
     r = M.calcular_ledd(caso([L('levodopa_li', 100, 3), L('istradefilina', 20, 1)]))
     ig(r['ledd_total'], 360, 'Jost: istradefilina')
@@ -214,7 +208,7 @@ def secao_painel():
              {'horas_vigilia': 18, 'baixa_pct': 30, 'horas_baixa': 6, 'alta_pct': 10, 'extra_ml': '0.20', 'extras_dia': 2}),
         caso([L('levodopa_entacapona', 150, 4), L('levodopa_lc', 100, 1, 'noturna')], {'horas_vigilia': 16}),
         caso([L('levodopa_li', 200, 6), L('opicapona', 50, 1), L('safinamida', 100, 1)],
-             {'horas_vigilia': 17, 'conversao': '2/3', 'alta_pct': 5, 'horas_alta': 4}, {'opicapona_fator_pratica': True}),
+             {'horas_vigilia': 17, 'alta_pct': 5, 'horas_alta': 4}),
         caso([L('levodopa_li', 250, 8), L('entacapona', 200, 8), L('istradefilina', 20, 1)], {'horas_vigilia': 15}),
         caso([L('levodopa_li', 200, 5), L('levodopa_lc', 100, 1, 'noturna'), L('entacapona', 200, 5)], {}),
         caso([L('levodopa_li', 100, 4), L('levodopa_lc', 200, 1, 'noturna'), L('tolcapona', 100, 3)], {}),

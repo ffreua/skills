@@ -14,9 +14,8 @@ Um arquivo por caso, no diretório de trabalho. **Nunca** inclua nome, iniciais,
       "tomadas_dia": 5 },
     { "codigo": "pramipexol", "descricao": "Pramipexol 1 mg", "mg_por_tomada": 1, "tomadas_dia": 3 }
   ],
-  "opcoes": { "opicapona_fator_pratica": false },
   "infusao": {
-    "horas_vigilia": 16, "conversao": "1",
+    "horas_vigilia": 16,
     "primeira_dose_mg": 200,
     "baixa_pct": 30, "horas_baixa": 8,
     "alta_pct": 10, "horas_alta": 0,

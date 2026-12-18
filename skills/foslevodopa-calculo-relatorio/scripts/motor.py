@@ -122,7 +122,6 @@ def calcular_ledd(caso):
         raise EntradaInvalida('Nenhum medicamento informado.')
     if len(linhas) > 30:
         raise EntradaInvalida('Mais de 30 linhas de medicamento: confira a lista.')
-    opicapona_pratica = bool((caso.get('opcoes') or {}).get('opicapona_fator_pratica'))
 
     lidas = [(_linha_valida(i, l), l) for i, l in enumerate(linhas, 1)]
     inibidores = {med['codigo'] for (med, *_), _l in lidas if med['classe'] == 'comt'}
@@ -211,13 +210,8 @@ def calcular_ledd(caso):
         item['nota'] = '0,2 × (LEDD da levodopa + da COMT) (Jost, nota d)'
         outros += item['ledd']
 
-    fator_el = Decimal(1)
-    if comt:
-        fator_el = D(T.FATOR_COMT_BULA)
-        if comt == 'opicapona' and opicapona_pratica:
-            fator_el = D(T.FATOR_OPICAPONA_PRATICA)
-            avisos.append('EL com ×1,5 para a opicapona, por escolha clínica: a bula traz ×1,33 para qualquer '
-                          'inibidor da COMT, em qualquer dose.')
+    # Bula, Tabela 4: qualquer inibidor da COMT nas 24 h, em qualquer dose, multiplica a soma por 1,33.
+    fator_el = D(T.FATOR_COMT_BULA) if comt else Decimal(1)
     el = el_vigilia * fator_el
     ledd = led_levodopa + led_comt + outros
     if el_vigilia == 0:
@@ -291,10 +285,8 @@ def calcular_infusao(caso, ledd=None):
         raise EntradaInvalida('EL acima de 9.999 mg: confira as doses.')
     horas = _num_opcional(inf, 'horas_vigilia', 'as horas de vigília', T.HORAS_VIGILIA_MIN, T.HORAS_VIGILIA_MAX,
                           inteiro=True) or D(T.HORAS_VIGILIA_PADRAO)
-    conversao = str(inf.get('conversao') or '1')
-    if conversao not in T.CONVERSOES:
-        raise EntradaInvalida('Infusão: conversão deve ser 1, 2/3, 1/2 ou 1/3.')
-    fracao = D(1) if conversao == '1' else (D(1) / D(conversao.split('/')[1]) * D(conversao.split('/')[0]))
+    # A bula converte 100 % do EL; a skill segue só a orientação do fabricante.
+    conversao, fracao = '1', D(1)
     baixa_pct = _num_opcional(inf, 'baixa_pct', 'a taxa baixa (% abaixo da basal)', T.BAIXA_MIN, T.BAIXA_MAX, True)
     alta_pct = _num_opcional(inf, 'alta_pct', 'a taxa alta (% acima da basal)', T.ALTA_MIN, T.ALTA_MAX, True)
     horas_baixa = (_num_opcional(inf, 'horas_baixa', 'as horas na taxa baixa', 0, 24, True) or D(0)) if baixa_pct else D(0)
@@ -340,9 +332,6 @@ def calcular_infusao(caso, ledd=None):
     caixas = math.ceil(D(frascos * 30) / T.FRASCOS_POR_CAIXA)
 
     avisos = []
-    if conversao != '1':
-        avisos.append(f'Conversão reduzida ({conversao}): não está na bula, que converte 100 % do EL. '
-                      'É escolha clínica; a skill não recomenda nenhuma.')
     if fmin is not None and not fmin <= basal <= fmax:
         avisos.append(f'Taxa basal {br(basal, 2)} mL/h fora da faixa da Tabela 5 para o EL16 {faixa} '
                       f'({br(fmin, 2)}–{br(fmax, 2)} mL/h).')
@@ -385,9 +374,7 @@ def texto_prescricao(inf):
     partes = [
         'VYALEV® (foslevodopa/foscarbidopa hidratada) solução injetável 240 mg/mL + 12 mg/mL, '
         'infusão subcutânea contínua 24 h/dia pela bomba Vyafuser™.',
-        f'Taxa basal {br(inf["basal"], 2)} mL/h (EL {br(mg_int(inf["el"]))} mg'
-        + ('' if inf['conversao'] == '1' else f' com conversão de {inf["conversao"]}')
-        + f', vigília de {inf["horas_vigilia"]} h).',
+        f'Taxa basal {br(inf["basal"], 2)} mL/h (EL {br(mg_int(inf["el"]))} mg, vigília de {inf["horas_vigilia"]} h).',
     ]
     alternativas = []
     if inf['baixa'] is not None:

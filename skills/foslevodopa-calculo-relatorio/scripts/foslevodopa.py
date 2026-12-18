@@ -122,7 +122,6 @@ def md_calculo(calc):
                    '| Parâmetro | Valor |', '|---|---|',
                    f"| EL / horas de vigília | {M.br(M.mg_int(inf['el']))} mg / {inf['horas_vigilia']} h "
                    f"(EL16 {M.br(inf['el16'])} mg) |",
-                   f"| Conversão | {'100 % (bula)' if inf['conversao'] == '1' else inf['conversao'] + ' (fora da bula)'} |",
                    f"| **Taxa basal** | **{M.br(inf['basal'], 2)} mL/h** |",
                    f"| Faixa da Tabela 5 | EL16 {inf['faixa_t5']}: {M.br(inf['faixa_min'], 2)}–{M.br(inf['faixa_max'], 2)} mL/h |"]
         if inf['baixa'] is not None:
@@ -180,7 +179,7 @@ def cmd_medicamentos(args):
         fator = f"{M.br(m['fixo'])} mg fixos" if m.get('fixo') is not None else f"× {M.br(m['fator'])}"
         if m['classe'] == 'comt':
             fator = f"{M.br(m['fator'])} × LEDD da levodopa"
-            el = f"× {M.br(m['fator_el_bula'])} na soma" + (' (prática: × 1,5)' if m.get('fator_el_pratica') else '')
+            el = f"× {M.br(m['fator_el_bula'])} na soma"
         elif m['classe'] == 'levodopa':
             el = f"× {M.br(m['formulacao_bula'])}" if m['formulacao_bula'] is not None else 'não entra'
         else:
@@ -269,8 +268,7 @@ EXEMPLO = {
         {'codigo': 'amantadina', 'descricao': 'Amantadina (Mantidan)', 'mg_por_tomada': 200,
          'dose_tomada_texto': '200 mg', 'tomadas_dia': 1},
     ],
-    'opcoes': {'opicapona_fator_pratica': False},
-    'infusao': {'horas_vigilia': 18, 'conversao': '1', 'baixa_pct': 30, 'horas_baixa': 6, 'alta_pct': 10,
+    'infusao': {'horas_vigilia': 18, 'baixa_pct': 30, 'horas_baixa': 6, 'alta_pct': 10,
                 'horas_alta': 0, 'extra_ml': '0.20', 'extras_dia': 0},
     'clinico': {'off_h_dia': 3, 'tomadas_levodopa_dia': 5, 'fonte_dados': 'avaliação clínica em consultório',
                 'local_inicio': None, 'riscos': None, 'alternativas': None},

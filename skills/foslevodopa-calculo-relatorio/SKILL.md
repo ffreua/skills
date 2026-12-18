@@ -26,7 +26,7 @@ Se mesmo assim vier um identificador: **pare**, não o repita, não o grave em a
 
 1. **Número só do motor.** Toda LEDD, EL, taxa, volume ou frasco exibido vem da saída do script, sem retoque. *Motivo: é dose de medicamento.*
 2. **LEDD ≠ EL da bula.** A LEDD (Jost 2023) soma toda a carga dopaminérgica e serve para acompanhar; o **EL da bula** soma só a levodopa oral **da vigília** (×1 imediata, ×0,75 controlada) e, havendo inibidor da COMT, multiplica a soma por 1,33. **Só o EL entra na infusão.** Diga isso em uma frase sempre que mostrar os dois. *Motivo: converter a LEDD superdosaria a infusão.*
-3. **Fora da bula, declarado.** A conversão reduzida (2/3, 1/2, 1/3) e o fator ×1,5 da opicapona no EL são escolhas clínicas que a bula não traz: só use se o médico escolher, e o texto sempre diz isso. Nunca recomende uma delas.
+3. **Só a orientação do fabricante.** A infusão segue a bula e o Guia de Prescrição do VYALEV®: EL com levodopa e inibidor da COMT apenas, conversão de 100 % do EL e fator 1,33 para **qualquer** inibidor da COMT, em qualquer dose (opicapona inclusive). Se o médico quiser outra regra, ela é dele: ajuste fora da skill, sem atribuí-la à skill.
 4. **Sugestão não é dado.** O que `reconhecer` lê de uma prescrição em texto livre é sugestão: mostre cada linha e peça confirmação antes de calcular. Linha não lida não vira chute.
 5. **Relatório = modelo do autor.** O `.docx` sai do modelo em `assets/`; você só fornece dados que o médico informou ou confirmou. Não acrescente estudo, número, frase clínica ou argumento jurídico que o médico não deu. O que faltar sai em amarelo.
 6. **Apoio, não prescrição.** Termine cada cálculo com: a prescrição, o início em ambiente médico/hospitalar e a titulação são do médico (bula, item 8).
@@ -54,7 +54,6 @@ Mostre as linhas lidas (medicamento, mg por tomada, tomadas/dia, período) e con
 - **período** de cada levodopa: vigília (padrão), noturna ou resgate — noturna e resgate entram na LEDD e **não** no EL;
 - **entacapona/tolcapona separadas**: com quais tomadas de levodopa? Padrão: as da vigília; a noturna só se sobrar dose do inibidor; resgate nunca (`tomadas_com_comt` muda isso). Opicapona cobre o dia todo; Stalevo® cobre as próprias tomadas;
 - **anticolinérgico**: a dose melhora o UPDRS-III em ≥ 5 pontos? (só então conta 100 mg por dose — Jost);
-- **opicapona**: EL da bula (×1,33, padrão) ou fator da prática (×1,5)?
 - Fármaco fora do catálogo: `python scripts/foslevodopa.py medicamentos` lista códigos, fatores e fontes. Zonisamida não soma (Jost: não usar fora do Japão).
 
 Monte `caso.json` (esquema em `references/caso.md`; `python scripts/foslevodopa.py exemplo` dá um caso sintético).
@@ -70,7 +69,6 @@ Pergunte, com os padrões:
 | Pergunta | Padrão |
 |---|---|
 | Horas de vigília | 16 h |
-| Conversão | 100 % (bula) |
 | Primeira dose da manhã (mg de levodopa) → dose de ataque | deduzida se houver uma única levodopa da vigília |
 | Taxa baixa à noite? quanto e por quantas horas | não usar; se sim, 10–30 % abaixo (guia), horas = noite |
 | Taxa alta? quanto e por quantas horas/dia | não usar; se sim, 5–10 % acima (guia) |
@@ -78,11 +76,11 @@ Pergunte, com os padrões:
 
 Rode `calcular` de novo e mostre: taxa basal (com a faixa da Tabela 5), alternativas, ataque, volume/dia, **frascos/dia e caixas/mês**, avisos e o **texto de prescrição** (formato do guia). Explique em uma linha a conta dos frascos: frasco de 10 mL, seringa válida por 24 h (o que sobra é descartado); as horas na taxa baixa e alta e as doses extras previstas entram no volume (guia, p. 9).
 
-Ofereça o **painel interativo**, um HTML offline em que ele mexe em vigília, conversão e taxas e vê tudo mudar:
+Ofereça o **painel interativo**, um HTML offline em que ele mexe na vigília e nas taxas e vê tudo mudar:
 ```bash
 python scripts/foslevodopa.py painel caso.json -o painel-foslevodopa.html
 ```
-O botão "Baixar ajustes" gera `caso-ajustado.json`; se ele o devolver, incorpore `medicamentos`, `opcoes` e `infusao` ao `caso.json`.
+O botão "Baixar ajustes" gera `caso-ajustado.json`; se ele o devolver, incorpore `medicamentos` e `infusao` ao `caso.json`.
 
 ### 4 · Relatório para a operadora (se pedido)
 Siga `references/relatorio.md` — ele diz, seção a seção, o que é fixo, o que a skill preenche e o que fica em amarelo, com os cardápios de opções. Em resumo:
