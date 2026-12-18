@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foslevodopa — cálculo e relatório"
+  short_description: "LEDD (Jost 2023), EL da bula e infusão de Vyalev, com painel interativo e relatório para a operadora"
+  default_prompt: "Use $foslevodopa-calculo-relatorio para calcular a LEDD e a infusão de foslevodopa de um paciente, sem dados que o identifiquem."

@@ -8,6 +8,7 @@ Coleção de skills para agentes de IA (Claude Code, Claude.ai, Cursor, Codex, O
 |---|---|
 | [`analise-de-artigos-cientificos`](skills/analise-de-artigos-cientificos) | Interpretação crítica e interativa de artigos científicos da saúde: identifica o delineamento, extrai resultados com rastreabilidade, avalia magnitude, incerteza, vieses e relevância clínica, e entrega uma interface interativa em 4 etapas. |
 | [`revisao-sistematica-interativa`](skills/revisao-sistematica-interativa) | Leitura ancorada e interativa de revisões sistemáticas e metanálises: a IA localiza e transcreve com página, você julga. Percorre método, solidez da evidência, rota de decisão, efeitos absolutos e estudo primário de maior peso, e fecha com a conversa com o paciente e a síntese para a equipe. |
+| [`foslevodopa-calculo-relatorio`](skills/foslevodopa-calculo-relatorio) | Doença de Parkinson: da prescrição em texto livre à LEDD (Jost 2023), ao EL da bula e à infusão de foslevodopa/foscarbidopa (VYALEV®) — taxas, dose de ataque e extra, frascos e caixas, com os avisos da bula —, painel interativo offline e relatório para a operadora no modelo do autor, com o nome do paciente em branco (LGPD). |
 | [`hpo-neurogenetica`](skills/hpo-neurogenetica) | Investigação neurogenética interativa com HPO verificado na fonte, entrevista adaptativa, motores de similaridade fenotípica (com consentimento), validade gene–doença, painéis e expansões de repetição, plano molecular e Phenopacket. Só casos desidentificados. |
 
 ## Instalação
@@ -87,6 +88,26 @@ Uso: anexe a revisão e peça naturalmente — "analise essa revisão", "dá par
 
 Artigo primário isolado: `analise-de-artigos-cientificos`. A skill apoia a leitura crítica e não substitui o julgamento clínico nem avaliações formais (AMSTAR 2, RoB 2, GRADE).
 
+## foslevodopa-calculo-relatorio
+
+> ⚠️ **Sem dados que identifiquem o paciente.** O cálculo e o relatório usam só o esquema de medicamentos e dados clínicos. O nome do paciente sai em amarelo no relatório, para o médico completar no Word.
+
+Conversa guiada, passo a passo, em três entregas — você escolhe até onde ir:
+
+1. **LEDD** — cole a prescrição como você escreve ("Prolopa 250 1 cp 8/8h", "Stalevo 150 às 7h, 11h e 15h", "Sifrol ER 0,75 mg") e a skill reconhece cada fármaco, pede que você confira e calcula a **LEDD total pela Tabela 3 de Jost et al. (Mov Disord 2023)** — todos os antiparkinsonianos, com as regras especiais (inibidores da COMT só nas tomadas cobertas, safinamida 150 mg fixos, istradefilina, anticolinérgicos só com eficácia documentada, zonisamida fora).
+2. **Infusão de VYALEV®** — separa a LEDD do **EL da bula** (Tabela 4: só a levodopa oral da vigília, × 1,33 com qualquer inibidor da COMT) e calcula a **taxa basal pela fórmula da bula, conferida na Tabela 5**, taxas baixa (noite) e alta, dose de ataque (Tabela 6), dose extra (Tabela 7), volume de 24 h, **frascos/dia e caixas/mês**, com os avisos (0,15 e 1,04 mL/h, 25 mL/dia, 5 doses extras). Conversão reduzida e opicapona × 1,5 só como escolha clínica declarada.
+3. **Relatório para a operadora** — `.docx` no modelo do autor (justificativa técnico-assistencial, Rol da ANS, ADI 7265), já com os dados do médico, o esquema, o tempo OFF, as alternativas tentadas, o motivo para não DBS e a posologia calculada; o que a LGPD protege e o que faltar sai **em amarelo** para completar.
+
+Além disso: **painel HTML interativo** que funciona sem internet (mexa na vigília, conversão e taxas e veja basal, posição na Tabela 5, frascos e avisos ao vivo), **texto de prescrição** no formato do guia, perfil do médico salvo só na máquina, e o motor `scripts/foslevodopa.py` (Python, sem dependências), com **autoteste** que reproduz os exemplos de Jost, o exemplo do modelo e as 28 faixas da Tabela 5, e confere que o painel calcula igual ao script.
+
+```bash
+npx skills add ffreua/skills --skill foslevodopa-calculo-relatorio -g -a '*' -y
+```
+
+Ou peça ao seu agente: *"Instale a skill foslevodopa-calculo-relatorio do repositório ffreua/skills usando npx skills, globalmente e para todos os agentes."*
+
+Uso: "calcula a LEDD desse esquema", "converte para Vyalev", "quantos frascos por mês?", "faz o relatório para o plano". Apoio ao cálculo: a prescrição, o início em ambiente médico/hospitalar e a titulação são do médico (bula, item 8). Fontes: Jost et al., 2023; bula VYALEV® (Anvisa 1.9860.0023); Guia de Prescrição VYALEV®.
+
 ## hpo-neurogenetica
 
 > ⚠️ **Use apenas casos sintéticos ou desidentificados.** Não informe nome ou iniciais, data de nascimento, prontuário, CPF, RG, cartão SUS, endereço, telefone, e-mail, nomes de familiares ou do serviço, fotos ou laudos com cabeçalho. Use idade e o quadro clínico. A skill exibe esse aviso em todo caso novo, verifica cada entrada e bloqueia exportações com identificadores.
@@ -120,6 +141,11 @@ Uso: "vamos investigar um caso de ataxia", "codifique esses achados em HPO", "RF
 
 ```
 skills/
+├── foslevodopa-calculo-relatorio/
+│   ├── SKILL.md
+│   ├── references/        (cálculo, relatório, caso, privacidade)
+│   ├── assets/            (modelo do relatório .docx, painel.html)
+│   └── scripts/foslevodopa.py
 ├── hpo-neurogenetica/
 │   ├── SKILL.md
 │   ├── references/        (etapas, fontes, neuro/ por síndrome)
