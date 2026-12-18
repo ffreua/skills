@@ -4,7 +4,7 @@ description: "Calculadora interativa, em português brasileiro, para doença de 
 license: MIT
 metadata:
   author: Fernando Freua
-  version: "1.0.0"
+  version: "1.1.0"
   language: pt-BR
 ---
 

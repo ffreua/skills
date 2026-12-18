@@ -18,7 +18,7 @@ Fontes:
   10–30 % abaixo e alta 5–10 % acima da basal).
 """
 
-VERSAO_TABELAS = '1.0.0 (2026-12-18)'
+VERSAO_TABELAS = '1.1.0 (2026-12-18)'
 
 # ---------------------------------------------------------------------------
 # LEDD — Jost 2023, Tabela 3. `fator`: mg/dia do fármaco × fator = mg de LEDD.
